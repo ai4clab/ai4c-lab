@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './globals.css'
 import Nav from '@/components/Nav'
-import DisableContextMenu from '@/components/DisableContextMenu'
 
 export const metadata: Metadata = {
   title: '한양대학교 AI4C Lab',
@@ -38,9 +38,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="ko">
       <body className="noise">
-        <DisableContextMenu />
         <Nav />
         <main>{children}</main>
         <footer className="border-t border-border mt-24 py-10 px-8">

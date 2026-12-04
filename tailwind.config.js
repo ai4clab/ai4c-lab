@@ -10,6 +10,7 @@ module.exports = {
         sans: ['var(--font-body)'],
         display: ['var(--font-display)'],
         mono: ['var(--font-mono)'],
+        pretendard: ['var(--font-pretendard)'],
       },
       colors: {
         ink: '#111111',

@@ -43,7 +43,7 @@ function ProjectCard({ p }: { p: Project }) {
 
       {/* Content */}
       <div className="p-6 flex flex-col flex-1 min-h-0">
-        <h3 className="font-display text-xl text-ink mb-2 group-hover:text-accent transition-colors">
+        <h3 className="font-pretendard font-semibold tracking-[-0.01em] text-xl leading-snug text-ink mb-2 group-hover:text-accent transition-colors">
           {p.title}
         </h3>
         {p.period && (

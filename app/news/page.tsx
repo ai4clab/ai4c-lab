@@ -43,7 +43,7 @@ export default async function NewsPage() {
                 {index + 1}
               </div>
               <div className="min-w-0">
-                <h3 className="font-display text-base md:text-lg text-ink group-hover:text-accent transition-colors truncate font-medium">
+                <h3 className="font-pretendard font-semibold tracking-[-0.01em] text-base md:text-lg text-ink group-hover:text-accent transition-colors truncate">
                   {item.title}
                 </h3>
               </div>
