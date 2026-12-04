@@ -17,6 +17,8 @@
   --highlight-soft: rgba(6, 133, 243, 0.1);  /* keyword chips, category badges */
   --highlight-tint: #dff1ff;                 /* status badges */
   --hover-tint: #eef7ff;                     /* row / button hover background */
+  --chip-bg: #f0f6fc;                        /* .chip */
+  --chip-border: rgba(21, 115, 192, 0.22);
   --muted: #646a75;
   --border: #d7dde5;
   --surface: #f4f6f9;
@@ -65,6 +67,30 @@ html { scrollbar-color: #b7c1ce transparent; }
   outline: 2px solid var(--highlight);
   outline-offset: 3px;
   border-radius: 2px;
+}
+
+/* ── Chips (research keywords / interests) ── */
+@layer components {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    border: 1px solid var(--chip-border);
+    background: var(--chip-bg);
+    color: var(--highlight);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    padding: 0.375rem 0.875rem;
+    white-space: nowrap;
+  }
+  /* Inside running text: scale with the paragraph and sit on the baseline. */
+  .chip-inline {
+    font-size: 0.85em;
+    font-weight: 600;
+    padding: 0.125em 0.7em;
+    vertical-align: 0.06em;
+  }
 }
 
 /* ── Typography ── */

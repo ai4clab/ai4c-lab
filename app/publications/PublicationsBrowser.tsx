@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { Publication } from '@/lib/notion'
-import { RESEARCH_TOPICS, getResearchTopic, matchesTopic } from '@/lib/researchTopics'
+import { getResearchTopic, matchesTopic } from '@/lib/researchTopics'
 
 const UNDER_REVIEW = 'under-review'
 
@@ -77,6 +77,12 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
     return keys.sort((a, b) => (a === UNDER_REVIEW ? -1 : b === UNDER_REVIEW ? 1 : Number(b) - Number(a)))
   }, [pubs])
 
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const p of pubs) counts.set(groupKey(p), (counts.get(groupKey(p)) ?? 0) + 1)
+    return counts
+  }, [pubs])
+
   const filtered = useMemo(() => {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
     return pubs.filter(p => {
@@ -123,31 +129,39 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
               className="w-full h-11 pl-9 pr-3 border border-border bg-white text-sm placeholder:text-muted focus:border-highlight"
             />
           </label>
-          <label className="md:w-64">
-            <span className="sr-only">연구 분야</span>
+          <label className="md:w-56">
+            <span className="sr-only">연도</span>
             <select
-              value={topicId}
-              onChange={e => setTopicId(e.target.value)}
+              value={year}
+              onChange={e => setYear(e.target.value)}
               className="w-full h-11 px-3 border border-border bg-white text-sm"
             >
-              <option value="">전체 연구 분야</option>
-              {RESEARCH_TOPICS.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+              <option value="">전체 연도</option>
+              {allGroups.map(k => (
+                <option key={k} value={k}>
+                  {groupLabel(k)} ({groupCounts.get(k) ?? 0})
+                </option>
+              ))}
             </select>
           </label>
         </div>
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="연도 필터">
-          <YearChip active={!year} onClick={() => setYear('')}>전체</YearChip>
-          {allGroups.map(k => (
-            <YearChip key={k} active={year === k} onClick={() => setYear(year === k ? '' : k)}>{groupLabel(k)}</YearChip>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-3 font-sans text-xs text-muted" aria-live="polite">
-          <span>
-            {isFiltered ? `${filtered.length} / ${pubs.length} papers` : `${pubs.length} papers`}
-            {topic && <> · 분야: <strong className="text-ink">{topic.title}</strong></>}
-          </span>
+        <div className="flex flex-wrap items-center gap-3 font-sans text-xs text-muted" aria-live="polite">
+          <span>{isFiltered ? `${filtered.length} / ${pubs.length} papers` : `${pubs.length} papers`}</span>
+          {/* Topic filter only arrives from the home page's Research Domains cards (?topic=). */}
+          {topic && (
+            <span className="chip text-xs py-1 pl-3 pr-1.5 gap-1">
+              {topic.title}
+              <button
+                type="button"
+                onClick={() => setTopicId('')}
+                aria-label={`${topic.title} 분야 필터 해제`}
+                className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-highlight hover:text-white transition-colors"
+              >
+                <svg viewBox="0 0 12 12" aria-hidden="true" className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+              </button>
+            </span>
+          )}
           {isFiltered && (
             <button type="button" onClick={reset} className="underline underline-offset-2 hover:text-accent">
               필터 초기화
@@ -179,21 +193,6 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
         ))
       )}
     </>
-  )
-}
-
-function YearChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`h-8 px-3 font-sans text-xs border transition-colors ${
-        active ? 'bg-accent border-accent text-white' : 'border-border text-muted hover:border-accent hover:text-accent'
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 
