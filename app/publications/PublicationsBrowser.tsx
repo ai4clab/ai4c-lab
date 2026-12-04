@@ -150,13 +150,13 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
           <span>{isFiltered ? `${filtered.length} / ${pubs.length} papers` : `${pubs.length} papers`}</span>
           {/* Topic filter only arrives from the home page's Research Domains cards (?topic=). */}
           {topic && (
-            <span className="chip text-xs py-1 pl-3 pr-1.5 gap-1">
+            <span className="chip text-xs pl-2 pr-1 gap-1">
               {topic.title}
               <button
                 type="button"
                 onClick={() => setTopicId('')}
                 aria-label={`${topic.title} 분야 필터 해제`}
-                className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-highlight hover:text-white transition-colors"
+                className="inline-flex items-center justify-center w-4 h-4 hover:bg-highlight hover:text-white transition-colors"
               >
                 <svg viewBox="0 0 12 12" aria-hidden="true" className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>
               </button>

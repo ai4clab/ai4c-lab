@@ -109,7 +109,7 @@ export default async function ProfessorPage() {
 
           <div className="mt-8">
             <h3 className="font-display text-2xl text-accent mb-4">Research Interests</h3>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-1.5">
               {researchInterests.map((interest) => (
                 <li key={interest} className="chip">{interest}</li>
               ))}
