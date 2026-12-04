@@ -1,22 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
+  /* Font files are imported from @fontsource packages in app/layout.tsx. */
   --font-display: 'Barlow Condensed', 'Noto Sans KR', sans-serif;
   --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-pretendard: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-mono: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 
+  /* Color tokens — the single source of truth; tailwind.config.js reads these. */
   --ink: #22252b;
   --paper: #ffffff;
   --accent: #111111;
+  --accent-hover: #333333;
   --highlight: #1573c0;
+  --highlight-soft: rgba(6, 133, 243, 0.1);  /* keyword chips, category badges */
+  --highlight-tint: #dff1ff;                 /* status badges */
+  --hover-tint: #eef7ff;                     /* row / button hover background */
   --muted: #646a75;
   --border: #d7dde5;
   --surface: #f4f6f9;
+
+  /* Keep in sync with the header height (h-14) in components/Nav.tsx */
+  --nav-height: 56px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,12 +40,21 @@ body {
   line-height: 1.6;
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
+  /* Break Korean between words, not mid-word; long URLs/emails can still wrap. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* ── Scrollbar ── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #dde5ee; }
-::-webkit-scrollbar-thumb { background: #8e9caf; border-radius: 3px; }
+html { scrollbar-color: #b7c1ce transparent; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: #b7c1ce;
+  border-radius: 6px;
+  border: 3px solid var(--paper);  /* looks slim, but the grab area stays 12px wide */
+}
+::-webkit-scrollbar-thumb:hover { background: #8e9caf; }
 
 /* ── Selection ── */
 ::selection { background: #454b57; color: #f3f8ff; }
@@ -58,7 +73,6 @@ body {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
-.font-mono { font-family: var(--font-mono); }
 
 /* ── Page transitions ── */
 @keyframes fadeUp {
@@ -73,7 +87,3 @@ body {
 .fade-up-delay-3 { animation-delay: 0.3s; opacity: 0; }
 .fade-up-delay-4 { animation-delay: 0.4s; opacity: 0; }
 
-/* ── Noise texture overlay ── */
-.noise::before {
-  display: none;
-}

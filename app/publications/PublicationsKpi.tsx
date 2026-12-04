@@ -61,7 +61,7 @@ function useCountUp(target: number, duration = 1800, delay = 0) {
 }
 
 export default function PublicationsKpi({ paperCount, totalCitations, hIndex }: PublicationsKpiProps) {
-  const sharedDuration = 3600
+  const sharedDuration = 1200
   const paperAnimated = useCountUp(paperCount, sharedDuration, 0)
   const citationAnimated = useCountUp(totalCitations, sharedDuration, 0)
   const hIndexAnimated = useCountUp(hIndex, sharedDuration, 0)
@@ -78,11 +78,11 @@ export default function PublicationsKpi({ paperCount, totalCitations, hIndex }: 
   return (
     <div className="grid grid-cols-3 gap-4 md:gap-6">
       {metrics.map(metric => (
-        <div key={metric.label} className="w-[128px]">
-          <p className="font-mono text-[10px] uppercase" style={{ color: 'var(--muted)' }}>
+        <div key={metric.label} className="md:w-[128px]">
+          <p className="font-sans text-[10px] uppercase text-muted">
             {metric.label}
           </p>
-          <p className="font-display text-3xl leading-none mt-1 tabular-nums" style={{ color: 'var(--accent)' }}>
+          <p className="font-display text-3xl leading-none mt-1 tabular-nums text-accent">
             {metric.value}
           </p>
         </div>

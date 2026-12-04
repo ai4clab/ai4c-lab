@@ -1,4 +1,5 @@
 import { Client } from '@notionhq/client'
+import { cache } from 'react'
 
 const notion = new Client({ auth: process.env.NOTION_TOKEN })
 
@@ -102,91 +103,81 @@ function getFileUrls(prop: any): string[] {
 
 // ── Fetchers ───────────────────────────────────────────────────────────────
 
-export async function getMembers(): Promise<Member[]> {
-  const res = await notion.databases.query({
-    database_id: process.env.NOTION_MEMBERS_DB_ID!,
-    sorts: [{ property: 'order', direction: 'ascending' }],
-  })
-
-  return res.results
-    .filter((p: any) => p.object === 'page')
-    .map((p: any) => ({
-      id: p.id,
-      name: getTitle(p.properties.name),
-      course: getSelect(p.properties.course),
-      period: getRichText(p.properties.period),
-      email: getEmail(p.properties.email),
-      order: getNumber(p.properties.order),
-      active: getCheckbox(p.properties.active),
-      imageUrl: getFileUrl(p.properties.image),
-    }))
-}
-
-export async function getPublications(): Promise<Publication[]> {
+// Notion returns at most 100 rows per query, so follow the cursor until every
+// row has been read; otherwise rows past the first 100 silently disappear.
+async function queryAll(databaseId: string, sorts: any[]): Promise<any[]> {
   const results: any[] = []
-  let hasMore = true
   let cursor: string | undefined = undefined
 
-  while (hasMore) {
-    const res = await notion.databases.query({
-      database_id: process.env.NOTION_PUBLICATIONS_DB_ID!,
-      sorts: [{ property: 'date', direction: 'descending' }],
+  do {
+    const res: any = await notion.databases.query({
+      database_id: databaseId,
+      sorts,
       start_cursor: cursor,
       page_size: 100,
     })
     results.push(...res.results)
-    hasMore = res.has_more
-    cursor = res.next_cursor ?? undefined
-  }
+    cursor = res.has_more ? res.next_cursor ?? undefined : undefined
+  } while (cursor)
 
-  return results
-    .filter((p: any) => p.object === 'page')
-    .map((p: any) => ({
-      id: p.id,
-      title: getTitle(p.properties.title),
-      authors: getRichText(p.properties.authors),
-      journal: getSelectOrRichText(p.properties.journal),
-      date: getDate(p.properties.date),
-      url: getUrl(p.properties.url),
-      citations: getNumber(p.properties.citations),
-    }))
+  return results.filter((p: any) => p.object === 'page')
 }
 
-export async function getProjects(): Promise<Project[]> {
-  const res = await notion.databases.query({
-    database_id: process.env.NOTION_PROJECTS_DB_ID!,
-    sorts: [{ property: 'title', direction: 'ascending' }],
-  })
+// `cache` dedupes calls within one render, e.g. generateMetadata + page.
+export const getMembers = cache(async (): Promise<Member[]> => {
+  const results = await queryAll(process.env.NOTION_MEMBERS_DB_ID!, [{ property: 'order', direction: 'ascending' }])
 
-  return res.results
-    .filter((p: any) => p.object === 'page')
-    .map((p: any) => ({
-      id: p.id,
-      title: getTitle(p.properties.title),
-      description: getRichText(p.properties.description),
-      period: getRichText(p.properties.period),
-      status: getSelect(p.properties.status),
-      tags: getMultiSelect(p.properties.tags),
-      thumbnailUrl: getFileUrl(p.properties.thumbnail),
-    }))
-}
+  return results.map((p: any) => ({
+    id: p.id,
+    name: getTitle(p.properties.name),
+    course: getSelect(p.properties.course),
+    period: getRichText(p.properties.period),
+    email: getEmail(p.properties.email),
+    order: getNumber(p.properties.order),
+    active: getCheckbox(p.properties.active),
+    imageUrl: getFileUrl(p.properties.image),
+  }))
+})
 
-export async function getNews(): Promise<NewsItem[]> {
-  const res = await notion.databases.query({
-    database_id: process.env.NOTION_NEWS_DB_ID!,
-    sorts: [{ property: 'date', direction: 'descending' }],
-  })
+export const getPublications = cache(async (): Promise<Publication[]> => {
+  const results = await queryAll(process.env.NOTION_PUBLICATIONS_DB_ID!, [{ property: 'date', direction: 'descending' }])
 
-  return res.results
-    .filter((p: any) => p.object === 'page')
-    .map((p: any) => ({
-      id: p.id,
-      title: getTitle(p.properties.title),
-      date: getDate(p.properties.date),
-      category: getSelect(p.properties.category),
-      content: getRichText(p.properties.content),
-      link: getUrl(p.properties.link),
-      imageUrl: getFileUrl(p.properties.image),
-      imageUrls: getFileUrls(p.properties.image),
-    }))
-}
+  return results.map((p: any) => ({
+    id: p.id,
+    title: getTitle(p.properties.title),
+    authors: getRichText(p.properties.authors),
+    journal: getSelectOrRichText(p.properties.journal),
+    date: getDate(p.properties.date),
+    url: getUrl(p.properties.url),
+    citations: getNumber(p.properties.citations),
+  }))
+})
+
+export const getProjects = cache(async (): Promise<Project[]> => {
+  const results = await queryAll(process.env.NOTION_PROJECTS_DB_ID!, [{ property: 'title', direction: 'ascending' }])
+
+  return results.map((p: any) => ({
+    id: p.id,
+    title: getTitle(p.properties.title),
+    description: getRichText(p.properties.description),
+    period: getRichText(p.properties.period),
+    status: getSelect(p.properties.status),
+    tags: getMultiSelect(p.properties.tags),
+    thumbnailUrl: getFileUrl(p.properties.thumbnail),
+  }))
+})
+
+export const getNews = cache(async (): Promise<NewsItem[]> => {
+  const results = await queryAll(process.env.NOTION_NEWS_DB_ID!, [{ property: 'date', direction: 'descending' }])
+
+  return results.map((p: any) => ({
+    id: p.id,
+    title: getTitle(p.properties.title),
+    date: getDate(p.properties.date),
+    category: getSelect(p.properties.category),
+    content: getRichText(p.properties.content),
+    link: getUrl(p.properties.link),
+    imageUrl: getFileUrl(p.properties.image),
+    imageUrls: getFileUrls(p.properties.image),
+  }))
+})
