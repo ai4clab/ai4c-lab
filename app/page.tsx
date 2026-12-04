@@ -125,7 +125,7 @@ async function NewsSection() {
                 </div>
                 <div className="p-5 flex flex-col overflow-hidden">
                   <h3
-                    className="font-display text-lg leading-snug mb-2 line-clamp-2 group-hover:text-accent transition-colors"
+                    className="font-pretendard font-semibold tracking-[-0.01em] text-lg leading-snug mb-2 line-clamp-2 group-hover:text-accent transition-colors"
                     style={{ color: 'var(--ink)' }}
                   >
                     {item.title}
