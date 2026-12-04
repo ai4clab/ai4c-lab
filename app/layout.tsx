@@ -1,26 +1,17 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { Barlow_Condensed, Noto_Sans_KR } from 'next/font/google'
+// Fonts are bundled from npm packages (no network access needed at build time,
+// no render-blocking request to Google Fonts). Each CSS file splits glyphs into
+// unicode-range chunks, so browsers download only the characters a page uses.
+import '@fontsource/barlow-condensed/latin-500.css'
+import '@fontsource/barlow-condensed/latin-600.css'
+import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource/noto-sans-kr/400.css'
+import '@fontsource/noto-sans-kr/500.css'
+import '@fontsource/noto-sans-kr/700.css'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './globals.css'
 import Nav from '@/components/Nav'
-
-// Self-hosted at build time by next/font (no render-blocking request to Google Fonts).
-const barlow = Barlow_Condensed({
-  weight: ['500', '600', '700'],
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-barlow',
-})
-// Korean glyphs are split into many unicode-range files; the browser fetches only
-// the ones a page uses, so nothing is preloaded up front.
-const noto = Noto_Sans_KR({
-  weight: ['400', '500', '700'],
-  subsets: ['latin'],
-  display: 'swap',
-  preload: false,
-  variable: '--font-noto',
-})
 
 const MAP_URL = `https://map.naver.com/p/search/${encodeURIComponent('한양대학교 과학기술관')}`
 
@@ -61,7 +52,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${barlow.variable} ${noto.variable}`}>
+    <html lang="ko">
       <body>
         <Nav />
         <main>{children}</main>

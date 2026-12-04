@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 :root {
-  /* --font-barlow / --font-noto are set on <html> by next/font (app/layout.tsx). */
-  --font-display: var(--font-barlow), var(--font-noto), sans-serif;
-  --font-body: var(--font-noto), 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  /* Font files are imported from @fontsource packages in app/layout.tsx. */
+  --font-display: 'Barlow Condensed', 'Noto Sans KR', sans-serif;
+  --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-pretendard: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 
   /* Color tokens — the single source of truth; tailwind.config.js reads these. */
