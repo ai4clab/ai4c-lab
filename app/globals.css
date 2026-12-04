@@ -17,6 +17,9 @@
   --muted: #646a75;
   --border: #d7dde5;
   --surface: #f4f6f9;
+
+  /* Keep in sync with the header height (h-14) in components/Nav.tsx */
+  --nav-height: 56px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

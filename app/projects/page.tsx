@@ -1,17 +1,33 @@
+import type { Metadata } from 'next'
 import { getProjects, Project } from '@/lib/notion'
 import Image from 'next/image'
 
 export const revalidate = 60
 
+export const metadata: Metadata = { title: 'Projects' }
+
 function isOngoingStatus(status: string): boolean {
   return status.toLowerCase().replace(/[^a-z]/g, '') === 'ongoing'
+}
+
+// Sort key from the start of the free-text period, e.g. "2024.03 – 2026.02" → 202403.
+function periodStartKey(period: string): number {
+  const m = period.match(/(\d{4})(?:\s*[.\-/년]\s*(\d{1,2}))?/)
+  if (!m) return -1
+  return Number(m[1]) * 100 + (m[2] ? Number(m[2]) : 0)
+}
+
+// Newest first; projects without a parsable period go last, alphabetically.
+function compareProjects(a: Project, b: Project): number {
+  const diff = periodStartKey(b.period || '') - periodStartKey(a.period || '')
+  return diff !== 0 ? diff : a.title.localeCompare(b.title)
 }
 
 function ProjectCard({ p }: { p: Project }) {
   const isOngoing = isOngoingStatus(p.status || '')
 
   return (
-    <div className="group border border-border overflow-hidden flex flex-col h-[600px] transition-all duration-300 hover:border-accent hover:-translate-y-1 hover:shadow-lg"
+    <article className="border border-border overflow-hidden flex flex-col h-full"
       style={{ background: 'var(--paper)' }}>
       {/* Thumbnail */}
       <div className="relative w-full aspect-video overflow-hidden"
@@ -31,7 +47,7 @@ function ProjectCard({ p }: { p: Project }) {
         )}
         {/* Status badge */}
         <div className="absolute top-3 right-3">
-          <span className="px-2 rounded-md font-bold text-xs px-2 py-1"
+          <span className="rounded-md font-bold text-xs px-2 py-1"
             style={{
               background: isOngoing ? '#dff1ff' : 'rgba(150,150,150,0.9)',
               color: isOngoing ? 'var(--highlight)' : 'white',
@@ -42,15 +58,15 @@ function ProjectCard({ p }: { p: Project }) {
       </div>
 
       {/* Content */}
-      <div className="p-6 flex flex-col flex-1 min-h-0">
-        <h3 className="font-pretendard font-semibold tracking-[-0.01em] text-xl leading-snug text-ink mb-2 group-hover:text-accent transition-colors">
+      <div className="p-6 flex flex-col flex-1">
+        <h3 className="font-pretendard font-semibold tracking-[-0.01em] text-xl leading-snug text-ink mb-2">
           {p.title}
         </h3>
         {p.period && (
           <p className="font-mono text-xs mb-3" style={{ color: 'var(--highlight)' }}>{p.period}</p>
         )}
         {p.description && (
-          <p className="text-sm leading-relaxed mb-4 overflow-hidden flex-1 min-h-0" style={{ color: 'var(--muted)' }}>
+          <p className="text-sm leading-relaxed mb-4 whitespace-pre-line" style={{ color: 'var(--muted)' }}>
             {p.description}
           </p>
         )}
@@ -64,14 +80,15 @@ function ProjectCard({ p }: { p: Project }) {
           ))}
         </div>
       </div>
-    </div>
+    </article>
   )
 }
 
 export default async function ProjectsPage() {
   const projects = await getProjects()
-  const ongoing = projects.filter(p => isOngoingStatus(p.status || ''))
-  const completed = projects.filter(p => !isOngoingStatus(p.status || ''))
+  const sorted = [...projects].sort(compareProjects)
+  const ongoing = sorted.filter(p => isOngoingStatus(p.status || ''))
+  const completed = sorted.filter(p => !isOngoingStatus(p.status || ''))
 
   return (
     <div className="max-w-6xl mx-auto px-8 pt-10 pb-20">
@@ -92,7 +109,7 @@ export default async function ProjectsPage() {
 
       {projects.length === 0 ? (
         <p className="font-mono text-sm text-center py-24" style={{ color: 'var(--muted)' }}>
-          No projects yet. Add them in Notion.
+          등록된 프로젝트가 없습니다.
         </p>
       ) : (
         <>

@@ -5,7 +5,10 @@ import './globals.css'
 import Nav from '@/components/Nav'
 
 export const metadata: Metadata = {
-  title: '한양대학교 AI4C Lab',
+  title: {
+    default: '한양대학교 AI4C Lab',
+    template: '%s | AI4C Lab',
+  },
   description: 'AI for Construction Laboratory',
   icons: {
     icon: '/src/logo4.png',

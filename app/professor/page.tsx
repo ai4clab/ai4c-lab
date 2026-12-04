@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import { getMembers } from '@/lib/notion'
 import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 
 export const revalidate = 60
+
+export const metadata: Metadata = { title: 'Professor' }
 
 export default async function ProfessorPage() {
   const members = await getMembers()

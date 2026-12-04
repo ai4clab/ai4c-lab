@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { getMembers, Member } from '@/lib/notion'
 import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 import Image from 'next/image'
 import Link from 'next/link'
 
 export const revalidate = 60
+
+export const metadata: Metadata = { title: 'Members' }
 
 const courseOrder: Record<string, number> = {
   Professor: 0, PhD: 1, Master: 2, Undergraduate: 3,
@@ -35,9 +38,12 @@ function groupByRole(members: Member[]) {
 function MemberCard({ m }: { m: Member }) {
   const isProfessor = normalizeCourse(m.course) === 'Professor'
 
+  // Only the professor card is a link, so only it gets a hover affordance.
+  // Border colors live in classes (not inline styles) so hover:border-accent can override them.
   const card = (
-    <div className="group min-w-0 border border-border p-4 md:p-6 transition-all duration-300 hover:border-accent hover:-translate-y-1"
-      style={{ background: 'var(--paper)', borderColor: 'var(--surface)' }}>
+    <div className={`min-w-0 h-full border border-[#f4f6f9] bg-white p-4 md:p-6 ${
+      isProfessor ? 'transition-all duration-300 group-hover:border-accent group-hover:-translate-y-1' : ''
+    }`}>
       <div
         className="relative aspect-square rounded-full overflow-hidden mb-4 mx-auto"
         style={{
@@ -84,7 +90,7 @@ function MemberCard({ m }: { m: Member }) {
 
   if (isProfessor) {
     return (
-      <Link href="/professor" aria-label={`${m.name} profile`} className="block">
+      <Link href="/professor" aria-label={`${m.name} 교수 소개 보기`} className="group block h-full">
         {card}
       </Link>
     )
