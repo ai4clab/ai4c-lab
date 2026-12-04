@@ -81,7 +81,7 @@ export default function HeroSlideshow({ mode = 'desktop', startIndex = 0 }: Hero
         <div
           className="absolute inset-y-0 left-0 w-[42%]"
           style={{
-            background: 'rgb(255,255,255)',
+            background: 'var(--paper)',
             WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.72) 48%, rgba(0,0,0,0) 100%)',
             maskImage: 'linear-gradient(to right, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.72) 48%, rgba(0,0,0,0) 100%)',
           }}

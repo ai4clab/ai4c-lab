@@ -49,7 +49,7 @@ export default function Nav() {
   }, [open])
 
   return (
-    <header ref={headerRef} style={{ borderBottom: '1px solid var(--border)', background: '#ffffff' }}
+    <header ref={headerRef} style={{ borderBottom: '1px solid var(--border)', background: 'var(--paper)' }}
       className="sticky top-0 z-50">
       <nav aria-label="주 메뉴" className="max-w-6xl mx-auto px-8 h-14 flex items-center justify-between">
         {/* Logo */}
@@ -98,7 +98,7 @@ export default function Nav() {
 
       {/* Mobile menu */}
       {open && (
-        <div id="mobile-menu" className="md:hidden border-t border-border px-8 py-6 flex flex-col gap-4" style={{ background: 'var(--paper)' }}>
+        <div id="mobile-menu" className="md:hidden border-t border-border px-8 py-6 flex flex-col gap-4 bg-paper">
           {links.map(l => (
             <Link key={l.href} href={l.href} onClick={() => setOpen(false)}
               aria-current={isActive(l.href) ? 'page' : undefined}

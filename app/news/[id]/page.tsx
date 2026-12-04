@@ -48,13 +48,13 @@ export default async function NewsDetailPage({ params }: Params) {
   const article = (
     <div>
       <div className="border-b border-border pb-6 mb-8">
-        <p className="font-mono text-xs tracking-[0.15em] uppercase mb-3" style={{ color: 'var(--highlight)' }}>
+        <p className="font-sans text-xs tracking-[0.15em] uppercase mb-3 text-highlight">
           {item.category || 'Updates'}
         </p>
         <h1 className="font-pretendard font-bold tracking-[-0.02em] text-[2.1rem] md:text-[2.6rem] leading-[1.25] text-accent fade-up fade-up-delay-1">{item.title}</h1>
-        <p className="font-mono text-sm mt-4 tabular-nums" style={{ color: 'var(--muted)' }}>{formatDate(item.date)}</p>
+        <p className="font-sans text-sm mt-4 tabular-nums text-muted">{formatDate(item.date)}</p>
       </div>
-      <div className="space-y-5 text-base leading-relaxed" style={{ color: 'var(--muted)' }}>
+      <div className="space-y-5 text-base leading-relaxed text-muted">
         {paragraphs.length > 0 ? (
           paragraphs.map((paragraph, i) => <p key={i}>{paragraph}</p>)
         ) : (
@@ -66,7 +66,7 @@ export default async function NewsDetailPage({ params }: Params) {
           href={item.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 mt-8 px-4 py-2 border border-[var(--ink)] text-sm font-mono text-[var(--ink)] transition-colors hover:bg-[#eaf6ff] hover:text-accent"
+          className="inline-flex items-center gap-1 mt-8 px-4 py-2 border border-ink text-sm font-sans text-ink transition-colors hover:bg-hover-tint hover:text-accent"
         >
           원문 보기 ↗
         </a>
@@ -77,7 +77,7 @@ export default async function NewsDetailPage({ params }: Params) {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-10 pb-20">
       <div className="mb-10">
-        <Link href="/news" className="font-mono text-xs tracking-[0.15em] uppercase" style={{ color: 'var(--highlight)' }}>
+        <Link href="/news" className="font-sans text-xs tracking-[0.15em] uppercase text-highlight">
           ← Back to News
         </Link>
       </div>
@@ -86,7 +86,7 @@ export default async function NewsDetailPage({ params }: Params) {
         <div className="grid gap-10 md:grid-cols-[1fr_2fr] items-start">
           <div className="flex flex-col gap-4 md:w-full">
             {item.imageUrls.map((imageUrl, i) => (
-              <div key={`${imageUrl}-${i}`} className="w-full overflow-hidden border border-border bg-[var(--surface)]">
+              <div key={`${imageUrl}-${i}`} className="w-full overflow-hidden border border-border bg-surface">
                 <img src={imageUrl} alt={`${item.title} 사진 ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} className="block w-full h-auto" />
               </div>
             ))}
@@ -114,7 +114,7 @@ function AdjacentLink({ item, label, alignRight }: { item: { id: string; title: 
       href={`/news/${item.id}`}
       className={`group block border border-border p-4 transition-colors hover:border-accent ${alignRight ? 'sm:text-right' : ''}`}
     >
-      <span className="font-mono text-xs" style={{ color: 'var(--muted)' }}>
+      <span className="font-sans text-xs text-muted">
         {alignRight ? `${label} →` : `← ${label}`}
       </span>
       <span className="block mt-1 font-pretendard font-semibold tracking-[-0.01em] text-ink line-clamp-2 group-hover:text-accent transition-colors">

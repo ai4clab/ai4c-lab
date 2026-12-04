@@ -34,7 +34,7 @@ export default function NewsList({ items, page = 1 }: NewsListProps) {
 
   if (total === 0) {
     return (
-      <p className="font-mono text-sm text-center py-24" style={{ color: 'var(--muted)' }}>
+      <p className="font-sans text-sm text-center py-24 text-muted">
         등록된 소식이 없습니다.
       </p>
     )
@@ -47,16 +47,16 @@ export default function NewsList({ items, page = 1 }: NewsListProps) {
           <li key={item.id}>
             <Link
               href={`/news/${item.id}`}
-              className="group block border-b border-border transition-colors duration-200 hover:bg-[var(--surface)]"
+              className="group block border-b border-border transition-colors duration-200 hover:bg-surface"
             >
               <div className="grid grid-cols-1 md:grid-cols-[70px_1fr_130px] gap-1 md:gap-4 md:items-center py-3 md:py-2.5 px-1 md:px-5">
                 {/* Counted from the oldest post, so numbers don't shift when new posts are added. */}
-                <div className="hidden md:block font-mono text-sm text-center tabular-nums" style={{ color: 'var(--muted)' }}>
+                <div className="hidden md:block font-sans text-sm text-center tabular-nums text-muted">
                   {total - offset - i}
                 </div>
                 <div className="min-w-0 flex items-start md:items-center gap-2">
                   {item.category && (
-                    <span className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] leading-5 bg-[rgba(6,133,243,0.1)] text-highlight">
+                    <span className="shrink-0 rounded-md px-2 py-0.5 font-sans text-[11px] leading-5 bg-highlight-soft text-highlight">
                       {item.category}
                     </span>
                   )}
@@ -64,7 +64,7 @@ export default function NewsList({ items, page = 1 }: NewsListProps) {
                     {item.title}
                   </h2>
                 </div>
-                <div className="md:text-right font-mono text-xs md:text-sm whitespace-nowrap tabular-nums" style={{ color: 'var(--muted)' }}>
+                <div className="md:text-right font-sans text-xs md:text-sm whitespace-nowrap tabular-nums text-muted">
                   {formatDate(item.date)}
                 </div>
               </div>
@@ -74,7 +74,7 @@ export default function NewsList({ items, page = 1 }: NewsListProps) {
       </ul>
 
       {pageCount > 1 && (
-        <nav aria-label="뉴스 페이지" className="mt-10 flex justify-center items-center gap-1 font-mono text-sm">
+        <nav aria-label="뉴스 페이지" className="mt-10 flex justify-center items-center gap-1 font-sans text-sm">
           <PageLink page={current - 1} disabled={current === 1} label="이전 페이지">‹</PageLink>
           {Array.from({ length: pageCount }, (_, i) => i + 1).map(n => (
             <PageLink key={n} page={n} current={n === current} label={`${n} 페이지`}>{n}</PageLink>
@@ -95,14 +95,14 @@ function PageLink({ page, current, disabled, label, children }: {
 }) {
   const base = 'min-w-9 h-9 px-2 inline-flex items-center justify-center border transition-colors'
   if (disabled) {
-    return <span aria-hidden="true" className={`${base} border-transparent text-[var(--border)]`}>{children}</span>
+    return <span aria-hidden="true" className={`${base} border-transparent text-border`}>{children}</span>
   }
   return (
     <Link
       href={page === 1 ? '/news' : `/news?page=${page}`}
       aria-label={label}
       aria-current={current ? 'page' : undefined}
-      className={`${base} ${current ? 'border-accent bg-accent text-white' : 'border-border text-[var(--muted)] hover:border-accent hover:text-accent'}`}
+      className={`${base} ${current ? 'border-accent bg-accent text-white' : 'border-border text-muted hover:border-accent hover:text-accent'}`}
     >
       {children}
     </Link>

@@ -112,7 +112,7 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
         <div className="flex flex-col md:flex-row gap-3 md:items-center">
           <label className="relative flex-1">
             <span className="sr-only">논문 검색</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
             </svg>
             <input
@@ -120,7 +120,7 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder="제목, 저자, 저널로 검색"
-              className="w-full h-11 pl-9 pr-3 border border-border bg-white text-sm placeholder:text-[var(--muted)] focus:border-highlight"
+              className="w-full h-11 pl-9 pr-3 border border-border bg-white text-sm placeholder:text-muted focus:border-highlight"
             />
           </label>
           <label className="md:w-64">
@@ -143,7 +143,7 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
           ))}
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-xs" style={{ color: 'var(--muted)' }} aria-live="polite">
+        <div className="flex items-center gap-3 font-sans text-xs text-muted" aria-live="polite">
           <span>
             {isFiltered ? `${filtered.length} / ${pubs.length} papers` : `${pubs.length} papers`}
             {topic && <> · 분야: <strong className="text-ink">{topic.title}</strong></>}
@@ -157,7 +157,7 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
       </div>
 
       {groups.length === 0 ? (
-        <p className="font-mono text-sm text-center py-24" style={{ color: 'var(--muted)' }}>
+        <p className="font-sans text-sm text-center py-24 text-muted">
           조건에 맞는 논문이 없습니다.
         </p>
       ) : (
@@ -167,8 +167,8 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
               className="sticky flex items-center gap-4 py-3 -mx-4 px-4 bg-white border-b border-border z-20"
               style={{ top: 'var(--nav-height)' }}
             >
-              <h2 id={`pub-group-${key}`} className="font-display text-4xl" style={{ color: 'var(--accent)' }}>{groupLabel(key)}</h2>
-              <span className="font-mono text-xs font-medium" style={{ color: 'var(--ink)' }}>
+              <h2 id={`pub-group-${key}`} className="font-display text-4xl text-accent">{groupLabel(key)}</h2>
+              <span className="font-sans text-xs font-medium text-ink">
                 {items.length} {items.length === 1 ? 'paper' : 'papers'}
               </span>
             </div>
@@ -188,8 +188,8 @@ function YearChip({ active, onClick, children }: { active: boolean; onClick: () 
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`h-8 px-3 font-mono text-xs border transition-colors ${
-        active ? 'bg-accent border-accent text-white' : 'border-border text-[var(--muted)] hover:border-accent hover:text-accent'
+      className={`h-8 px-3 font-sans text-xs border transition-colors ${
+        active ? 'bg-accent border-accent text-white' : 'border-border text-muted hover:border-accent hover:text-accent'
       }`}
     >
       {children}
@@ -202,34 +202,34 @@ function PublicationRow({ pub }: { pub: Publication }) {
   const isUnderReview = key === UNDER_REVIEW
 
   return (
-    <article className="border-b border-border bg-white transition-colors duration-700 ease-in-out hover:bg-[#eef7ff] py-[1.333rem] -mx-4 px-4">
+    <article className="border-b border-border bg-white transition-colors duration-700 ease-in-out hover:bg-hover-tint py-[1.333rem] -mx-4 px-4">
       <div className="flex items-start justify-between gap-6">
         <div className="flex-1 min-w-0">
           <h3 className="font-display text-2xl text-ink mb-2 leading-snug flex flex-wrap items-center gap-2" style={{ fontWeight: 600 }}>
             {pub.url ? (
               <a href={pub.url} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-highlight">
                 {pub.title}
-                <span className="ml-2 text-sm font-mono" style={{ color: 'var(--muted)' }} aria-hidden="true">↗</span>
+                <span className="ml-2 text-sm font-sans text-muted" aria-hidden="true">↗</span>
                 <span className="sr-only"> (새 창)</span>
               </a>
             ) : (
               <span>{pub.title}</span>
             )}
             {isUnderReview && (
-              <span className="rounded-md px-2 py-1.5 font-mono text-xs leading-none bg-[#dff1ff] text-highlight">
+              <span className="rounded-md px-2 py-1.5 font-sans text-xs leading-none bg-highlight-tint text-highlight">
                 Under Review
               </span>
             )}
           </h3>
           {pub.authors && (
-            <p className="text-sm mb-3" style={{ color: 'var(--muted)' }}>{pub.authors}</p>
+            <p className="text-sm mb-3 text-muted">{pub.authors}</p>
           )}
           <div className="flex flex-wrap items-center gap-3">
             {pub.journal && (
-              <span className="font-mono text-xs" style={{ color: 'var(--accent)' }}>{pub.journal}</span>
+              <span className="font-sans text-xs text-accent">{pub.journal}</span>
             )}
             {!isUnderReview && (
-              <span className="font-mono text-xs font-medium" style={{ color: 'var(--accent)' }}>{key}</span>
+              <span className="font-sans text-xs font-medium text-accent">{key}</span>
             )}
           </div>
         </div>
@@ -237,7 +237,7 @@ function PublicationRow({ pub }: { pub: Publication }) {
         {pub.citations > 0 && (
           <div className="flex-shrink-0 text-center min-w-[60px]">
             <p className="font-display text-3xl text-accent leading-none">{pub.citations}</p>
-            <p className="font-mono text-xs mt-1" style={{ color: 'var(--muted)' }}>cited</p>
+            <p className="font-sans text-xs mt-1 text-muted">cited</p>
           </div>
         )}
       </div>
