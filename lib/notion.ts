@@ -48,17 +48,23 @@ export type NewsItem = {
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
+// Notion splits text into multiple segments whenever formatting changes
+// (bold, links, colors…), so every segment must be joined to get the full text.
+function joinPlainText(segments: any): string {
+  if (!Array.isArray(segments)) return ''
+  return segments.map((t: any) => t?.plain_text ?? '').join('')
+}
 function getTitle(prop: any): string {
-  return prop?.title?.[0]?.plain_text ?? ''
+  return joinPlainText(prop?.title)
 }
 function getRichText(prop: any): string {
-  return prop?.rich_text?.[0]?.plain_text ?? ''
+  return joinPlainText(prop?.rich_text)
 }
 function getSelect(prop: any): string {
   return prop?.select?.name ?? ''
 }
 function getSelectOrRichText(prop: any): string {
-  return prop?.select?.name ?? prop?.rich_text?.[0]?.plain_text ?? ''
+  return prop?.select?.name ?? joinPlainText(prop?.rich_text)
 }
 function getMultiSelect(prop: any): string[] {
   return prop?.multi_select?.map((s: any) => s.name) ?? []

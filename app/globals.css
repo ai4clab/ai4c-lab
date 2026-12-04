@@ -43,6 +43,14 @@ body {
 /* ── Selection ── */
 ::selection { background: #454b57; color: #f3f8ff; }
 
+/* ── Keyboard focus ── */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
 /* ── Typography ── */
 .font-display {
   font-family: var(--font-display);
