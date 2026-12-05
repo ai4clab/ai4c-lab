@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Suspense } from 'react'
 import { getNews, getPublications } from '@/lib/notion'
+import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 import HeroSlideshow from '@/components/HeroSlideshow'
 import { HERO_IMAGE_COUNT } from '@/lib/heroImages'
 import { RESEARCH_TOPICS, ResearchTopicId, matchesTopic } from '@/lib/researchTopics'
@@ -155,7 +156,7 @@ async function NewsSection() {
                 <div className="relative overflow-hidden">
                   {item.imageUrl ? (
                     <img
-                      src={item.imageUrl}
+                      src={buildNotionImageProxyUrl(item.imageUrl, 480, 400, 'cover')}
                       alt={item.title}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />

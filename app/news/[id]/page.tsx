@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getNews } from '@/lib/notion'
+import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 import { formatDate } from '@/lib/format'
 
 export const revalidate = 60
@@ -87,7 +88,7 @@ export default async function NewsDetailPage({ params }: Params) {
           <div className="flex flex-col gap-4 md:w-full">
             {item.imageUrls.map((imageUrl, i) => (
               <div key={`${imageUrl}-${i}`} className="w-full overflow-hidden border border-border bg-surface">
-                <img src={imageUrl} alt={`${item.title} 사진 ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} className="block w-full h-auto" />
+                <img src={buildNotionImageProxyUrl(imageUrl, 1600, 0, 'inside')} decoding="async" alt={`${item.title} 사진 ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} className="block w-full h-auto" />
               </div>
             ))}
           </div>

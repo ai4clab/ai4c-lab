@@ -85,20 +85,91 @@ function getCheckbox(prop: any): boolean {
 function getDate(prop: any): string {
   return prop?.date?.start ?? ''
 }
-function getFileUrl(prop: any): string | null {
-  const files = prop?.files
-  if (!files || files.length === 0) return null
-  const f = files[0]
-  return f.type === 'external' ? f.external.url : f.file?.url ?? null
-}
-
-function getFileUrls(prop: any): string[] {
+function getRawFileUrls(prop: any): string[] {
   const files = prop?.files
   if (!files || files.length === 0) return []
 
   return files
     .map((f: any) => (f.type === 'external' ? f.external.url : f.file?.url ?? null))
     .filter((url: string | null): url is string => Boolean(url))
+}
+
+// ── Images ─────────────────────────────────────────────────────────────────
+// Files uploaded to Notion come back as signed S3 links that expire after about an
+// hour and change on every query, so neither browsers nor the server can cache them.
+// Pages therefore get a stable proxy path (`/api/notion-image?...`) instead; the
+// proxy looks up a fresh signed link only when it actually has to fetch the file.
+// `v` changes when the Notion row is edited, so a replaced image gets a new URL.
+
+const IMAGE_SOURCES = {
+  members: { env: 'NOTION_MEMBERS_DB_ID', props: ['image'] },
+  projects: { env: 'NOTION_PROJECTS_DB_ID', props: ['thumbnail'] },
+  news: { env: 'NOTION_NEWS_DB_ID', props: ['image'] },
+} as const
+
+export type NotionImageDb = keyof typeof IMAGE_SOURCES
+
+export function isNotionImageSource(db: string, prop: string): db is NotionImageDb {
+  return Object.prototype.hasOwnProperty.call(IMAGE_SOURCES, db) &&
+    (IMAGE_SOURCES[db as NotionImageDb].props as readonly string[]).includes(prop)
+}
+
+function getImagePaths(db: NotionImageDb, page: any, prop: string): string[] {
+  const version = Date.parse(page.last_edited_time ?? '').toString(36)
+  return getRawFileUrls(page.properties[prop]).map((_, index) => {
+    const params = new URLSearchParams({ db, page: page.id, prop, i: String(index), v: version })
+    return `/api/notion-image?${params.toString()}`
+  })
+}
+
+function getImagePath(db: NotionImageDb, page: any, prop: string): string | null {
+  return getImagePaths(db, page, prop)[0] ?? null
+}
+
+const normalizeId = (id: string) => id.replace(/-/g, '').toLowerCase()
+
+// One database query serves every image in it. Kept in memory (not `unstable_cache`:
+// the proxy calls this from inside its own cached function, where a nested cache is
+// not applied) and well under the ~1 hour lifetime of the signed links; an expired
+// link is still handled by `fresh` below. Concurrent lookups share one query.
+const SIGNED_URL_TTL_MS = 30 * 60 * 1000
+const signedUrlCache = new Map<NotionImageDb, { at: number; urls: Promise<Record<string, Record<string, string[]>>> }>()
+
+function getSignedImageUrls(db: NotionImageDb): Promise<Record<string, Record<string, string[]>>> {
+  const hit = signedUrlCache.get(db)
+  if (hit && Date.now() - hit.at < SIGNED_URL_TTL_MS) return hit.urls
+
+  const { env, props } = IMAGE_SOURCES[db]
+  const urls = queryAll(process.env[env]!, []).then(rows =>
+    Object.fromEntries(
+      rows.map((p: any) => [p.id, Object.fromEntries(props.map(prop => [prop, getRawFileUrls(p.properties[prop])]))]),
+    ),
+  )
+  signedUrlCache.set(db, { at: Date.now(), urls })
+  urls.catch(() => signedUrlCache.delete(db))
+  return urls
+}
+
+/** The current downloadable URL of an image referenced by a proxy path, or null if it no longer exists. */
+export async function resolveNotionImageUrl(
+  db: NotionImageDb,
+  pageId: string,
+  prop: string,
+  index: number,
+  { fresh = false } = {},
+): Promise<string | null> {
+  if (!fresh) {
+    const urls = await getSignedImageUrls(db)
+    const url = urls[pageId]?.[prop]?.[index]
+    if (url) return url
+  }
+
+  // Not in the cached listing (new row, or its link expired): ask Notion for this page
+  // directly, but only serve it if it really belongs to the expected database.
+  const page: any = await notion.pages.retrieve({ page_id: pageId }).catch(() => null)
+  const parentId = page?.parent?.database_id
+  if (!parentId || normalizeId(parentId) !== normalizeId(process.env[IMAGE_SOURCES[db].env] ?? '')) return null
+  return getRawFileUrls(page.properties?.[prop])[index] ?? null
 }
 
 // ── Fetchers ───────────────────────────────────────────────────────────────
@@ -135,7 +206,7 @@ export const getMembers = cache(async (): Promise<Member[]> => {
     email: getEmail(p.properties.email),
     order: getNumber(p.properties.order),
     active: getCheckbox(p.properties.active),
-    imageUrl: getFileUrl(p.properties.image),
+    imageUrl: getImagePath('members', p, 'image'),
   }))
 })
 
@@ -163,7 +234,7 @@ export const getProjects = cache(async (): Promise<Project[]> => {
     period: getRichText(p.properties.period),
     status: getSelect(p.properties.status),
     tags: getMultiSelect(p.properties.tags),
-    thumbnailUrl: getFileUrl(p.properties.thumbnail),
+    thumbnailUrl: getImagePath('projects', p, 'thumbnail'),
   }))
 })
 
@@ -177,7 +248,7 @@ export const getNews = cache(async (): Promise<NewsItem[]> => {
     category: getSelect(p.properties.category),
     content: getRichText(p.properties.content),
     link: getUrl(p.properties.link),
-    imageUrl: getFileUrl(p.properties.image),
-    imageUrls: getFileUrls(p.properties.image),
+    imageUrl: getImagePath('news', p, 'image'),
+    imageUrls: getImagePaths('news', p, 'image'),
   }))
 })
