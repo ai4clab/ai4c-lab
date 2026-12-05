@@ -215,7 +215,7 @@ function PublicationRow({ pub }: { pub: Publication }) {
               <span>{pub.title}</span>
             )}
             {isUnderReview && (
-              <span className="rounded-md px-2 py-1.5 font-sans text-xs leading-none bg-highlight-tint text-highlight">
+              <span className="chip">
                 Under Review
               </span>
             )}
