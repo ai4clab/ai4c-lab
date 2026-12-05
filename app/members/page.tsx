@@ -58,6 +58,7 @@ function MemberCard({ m }: { m: Member }) {
             alt={m.name}
             fill
             sizes="(max-width: 768px) calc(50vw - 72px), 160px"
+            unoptimized
             className="object-cover"
           />
         ) : (

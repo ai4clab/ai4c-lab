@@ -62,6 +62,7 @@ export default async function ProfessorPage() {
                 alt={name}
                 fill
                 sizes="(max-width: 768px) 100vw, 320px"
+                unoptimized
                 className="object-cover"
               />
             ) : (

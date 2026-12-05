@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getProjects, Project } from '@/lib/notion'
+import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 import Image from 'next/image'
 
 export const revalidate = 60
@@ -32,10 +33,11 @@ function ProjectCard({ p }: { p: Project }) {
       <div className="relative w-full aspect-video overflow-hidden bg-surface">
         {p.thumbnailUrl ? (
           <Image
-            src={p.thumbnailUrl}
+            src={buildNotionImageProxyUrl(p.thumbnailUrl, 1200, 0, 'inside')}
             alt={p.title}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            unoptimized
             className="object-contain p-2"
           />
         ) : (
