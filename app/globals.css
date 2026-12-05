@@ -17,6 +17,8 @@
   --highlight-soft: rgba(6, 133, 243, 0.1);  /* keyword chips, category badges */
   --highlight-tint: #dff1ff;                 /* status badges */
   --hover-tint: #eef7ff;                     /* row / button hover background */
+  --chip-bg: #e7f1fb;                        /* .chip: light tint ... */
+  --chip-text: #0b4a86;                      /* ... with dark text, ~8:1 contrast */
   --muted: #646a75;
   --border: #d7dde5;
   --surface: #f4f6f9;
@@ -75,9 +77,11 @@ html { scrollbar-color: #b7c1ce transparent; }
     display: inline-flex;
     align-items: center;
     border-radius: 0;
-    background: var(--highlight-soft);
-    color: var(--highlight);
-    font-weight: 500;
+    background: var(--chip-bg);
+    color: var(--chip-text);
+    font-family: var(--font-pretendard);
+    font-weight: 600;
+    letter-spacing: -0.005em;
     font-size: 0.8125rem;
     line-height: 1.35;
     padding: 0.125rem 0.5rem;
