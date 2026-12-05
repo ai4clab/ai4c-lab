@@ -172,7 +172,7 @@ async function NewsSection() {
                   </h3>
                   {item.content && (
                     <p
-                      className="font-sans text-[12px] leading-5 line-clamp-4 flex-1 text-muted"
+                      className="font-sans text-[12px] leading-5 line-clamp-4 text-muted"
                     >
                       {item.content}
                     </p>
@@ -275,11 +275,8 @@ export default function HomePage() {
           maskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 38%, rgba(0,0,0,0.55) 64%, rgba(0,0,0,0) 90%)',
         }} />
         <div className="max-w-6xl mx-auto w-full relative z-10 pt-8 pb-14 md:pt-16 md:pb-24">
-          <p className="font-sans text-[11px] tracking-[0.12em] mb-4 md:text-sm md:tracking-[0.125em] md:mb-6 uppercase fade-up fade-up-delay-1 text-highlight">
-            {/* Too long for one line on phones: break deliberately between the two parts there. */}
-            <span className="block md:inline">Hanyang University</span>
-            <span className="hidden md:inline"> · </span>
-            <span className="block md:inline">Architectural Engineering</span>
+          <p className="font-sans text-[clamp(8px,calc((100vw-4rem)/32),12px)] tracking-[0.08em] mb-4 whitespace-nowrap md:text-sm md:tracking-[0.125em] md:mb-6 uppercase fade-up fade-up-delay-1 text-highlight">
+            Hanyang University · Architectural Engineering
           </p>
           <h1 className="hidden md:block font-display text-6xl md:text-8xl leading-none text-accent mb-10 fade-up fade-up-delay-2"
             style={{ letterSpacing: '-0.02em' }}>
