@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { getMembers } from '@/lib/notion'
 import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 import BiographyTabs from './BiographyTabs'
+import { splitName } from '@/lib/names'
 
 export const revalidate = 60
 
@@ -100,7 +101,12 @@ export default async function ProfessorPage() {
         </div>
 
         <div>
-          <h2 className="font-pretendard font-bold tracking-[-0.02em] text-4xl text-ink mb-3">{name}</h2>
+          <h2 className="mb-3">
+            <span className="block font-pretendard font-bold tracking-[-0.02em] text-4xl text-ink">{splitName(name).primary}</span>
+            {splitName(name).secondary && (
+              <span lang="en" className="block mt-1 font-pretendard font-medium text-lg text-muted">{splitName(name).secondary}</span>
+            )}
+          </h2>
           <p className="text-lg mb-6 text-muted">{period}</p>
 
           <div className="border-t border-border pt-6">

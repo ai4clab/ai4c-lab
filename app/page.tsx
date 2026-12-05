@@ -98,7 +98,7 @@ export const revalidate = 60
 
 function NewsShell({ children }: { children: React.ReactNode }) {
   return (
-    <section className="px-8 pt-20 pb-20 bg-surface">
+    <section className="px-8 py-12 md:pt-20 md:pb-20 bg-surface">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-end justify-between mb-8 border-b border-border pb-6">
           <div>
@@ -172,7 +172,7 @@ async function NewsSection() {
                   </h3>
                   {item.content && (
                     <p
-                      className="font-sans text-[12px] leading-5 line-clamp-4 flex-1 text-muted"
+                      className="font-sans text-[12px] leading-5 line-clamp-4 text-muted"
                     >
                       {item.content}
                     </p>
@@ -191,7 +191,7 @@ async function ResearchSectionWithStats() {
 
 function ResearchSection({ stats }: { stats: TopicStats }) {
   return (
-    <section className="px-8 pt-20 pb-24">
+    <section className="px-8 pt-12 pb-14 md:pt-20 md:pb-24">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-end justify-between mb-8 border-b border-border pb-6">
           <div>
@@ -263,7 +263,7 @@ export default function HomePage() {
   return (
     <div>
       {/* ── Hero ── */}
-      <section className="relative min-h-[88vh] flex items-center overflow-hidden px-8">
+      <section className="relative md:min-h-[88vh] flex items-center overflow-hidden px-8">
         <HeroSlideshow startIndex={heroStartIndex} />
 
         {/* Background grid */}
@@ -274,8 +274,8 @@ export default function HomePage() {
           WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 38%, rgba(0,0,0,0.55) 64%, rgba(0,0,0,0) 90%)',
           maskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 38%, rgba(0,0,0,0.55) 64%, rgba(0,0,0,0) 90%)',
         }} />
-        <div className="max-w-6xl mx-auto w-full relative z-10 pt-16 pb-24">
-          <p className="font-sans text-sm tracking-[0.125em] uppercase mb-6 fade-up fade-up-delay-1 text-highlight">
+        <div className="max-w-6xl mx-auto w-full relative z-10 pt-8 pb-14 md:pt-16 md:pb-24">
+          <p className="font-sans text-[clamp(8px,calc((100vw-4rem)/32),12px)] tracking-[0.08em] mb-4 whitespace-nowrap md:text-sm md:tracking-[0.125em] md:mb-6 uppercase fade-up fade-up-delay-1 text-highlight">
             Hanyang University · Architectural Engineering
           </p>
           <h1 className="hidden md:block font-display text-6xl md:text-8xl leading-none text-accent mb-10 fade-up fade-up-delay-2"
@@ -296,7 +296,7 @@ export default function HomePage() {
             </h1>
           </div>
 
-          <div className="max-w-xl mb-10 md:mb-0">
+          <div className="max-w-xl">
             <p className="text-base md:text-lg leading-[1.7] mb-8 md:mb-12 fade-up fade-up-delay-3 text-muted">
               건축과 인공지능의 교차점에서, <strong>건설인공지능연구실(AI4C)</strong>은 건설 산업과 우리가 살아가는 공간의 스마트하고 지속가능한 미래를 그려갑니다. <br />
               {heroKeywords.map(keyword => (
@@ -329,7 +329,7 @@ export default function HomePage() {
       </Suspense>
 
       {/* ── Contact Strip ── */}
-      <section className="px-8 py-20 bg-accent">
+      <section className="px-8 py-12 md:py-20 bg-accent">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div>
             <h2 className="font-display text-3xl text-white mb-2">Get in Touch</h2>
