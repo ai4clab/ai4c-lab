@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import StaticImage from '@/components/StaticImage'
 import { useEffect, useState } from 'react'
 import { HERO_IMAGES } from '@/lib/heroImages'
 
@@ -40,7 +40,7 @@ export default function HeroSlideshow({ mode = 'desktop', startIndex = 0 }: Hero
 
   const slideImages = HERO_IMAGES.map((src, index) =>
     mounted.has(index) ? (
-      <Image
+      <StaticImage
         key={src}
         src={src}
         alt=""

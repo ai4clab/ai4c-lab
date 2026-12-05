@@ -1,9 +1,9 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import { Suspense } from 'react'
 import { getNews, getPublications } from '@/lib/notion'
 import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 import HeroSlideshow from '@/components/HeroSlideshow'
+import StaticImage from '@/components/StaticImage'
 import { HERO_IMAGE_COUNT } from '@/lib/heroImages'
 import { RESEARCH_TOPICS, ResearchTopicId, matchesTopic } from '@/lib/researchTopics'
 
@@ -213,7 +213,7 @@ function ResearchSection({ stats }: { stats: TopicStats }) {
               >
                 <div className="grid grid-cols-1 sm:grid-cols-[40%_60%] min-h-[280px]">
                   <div className="relative min-h-[220px] sm:min-h-0 overflow-hidden">
-                    <Image
+                    <StaticImage
                       src={area.image}
                       alt=""
                       fill
