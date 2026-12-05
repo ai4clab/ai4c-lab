@@ -80,19 +80,21 @@ export default function Nav() {
           ))}
         </ul>
 
-        {/* Mobile hamburger */}
+        {/* Mobile hamburger. -mr-2 cancels the p-2 hit area so the icon lines up with the page padding, like the logo.
+            Open state: the outer bars move to the middle bar (gap 6px + bar 1.5px = 7.5px) before rotating,
+            so both cross at the exact center. */}
         <button
           ref={toggleRef}
           type="button"
-          className="md:hidden flex flex-col gap-1.5 p-2"
+          className="md:hidden -mr-2 flex flex-col gap-1.5 p-2"
           onClick={() => setOpen(o => !o)}
           aria-label={open ? '메뉴 닫기' : '메뉴 열기'}
           aria-expanded={open}
           aria-controls="mobile-menu"
         >
-          <span aria-hidden="true" style={{ width: 22, height: 1.5, background: 'var(--ink)', display: 'block', transition: 'all 0.3s', transform: open ? 'rotate(45deg) translate(4px,4px)' : 'none' }} />
+          <span aria-hidden="true" style={{ width: 22, height: 1.5, background: 'var(--ink)', display: 'block', transition: 'all 0.3s', transform: open ? 'translateY(7.5px) rotate(45deg)' : 'none' }} />
           <span aria-hidden="true" style={{ width: 22, height: 1.5, background: 'var(--ink)', display: 'block', opacity: open ? 0 : 1 }} />
-          <span aria-hidden="true" style={{ width: 22, height: 1.5, background: 'var(--ink)', display: 'block', transition: 'all 0.3s', transform: open ? 'rotate(-45deg) translate(4px,-4px)' : 'none' }} />
+          <span aria-hidden="true" style={{ width: 22, height: 1.5, background: 'var(--ink)', display: 'block', transition: 'all 0.3s', transform: open ? 'translateY(-7.5px) rotate(-45deg)' : 'none' }} />
         </button>
       </nav>
 
