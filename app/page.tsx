@@ -298,10 +298,9 @@ export default function HomePage() {
           <div className="max-w-xl mb-10 md:mb-0">
             <p className="text-base md:text-lg leading-[1.7] mb-8 md:mb-12 fade-up fade-up-delay-3 text-muted">
               건축과 인공지능의 교차점에서, <strong>건설인공지능연구실(AI4C)</strong>은 건설 산업과 우리가 살아가는 공간의 스마트하고 지속가능한 미래를 그려갑니다. <br />
-              {heroKeywords.map((keyword, i) => (
+              {heroKeywords.map(keyword => (
                 <span key={keyword}>
-                  <span className="px-2 rounded-md whitespace-nowrap font-bold text-[length:medium] bg-highlight-soft text-highlight">{keyword}</span>
-                  {i < heroKeywords.length - 1 ? <>,&nbsp;</> : ' '}
+                  <span className="chip chip-inline">{keyword}</span>{' '}
                 </span>
               ))}
               등의 <strong>첨단기술을 건축공학에 접목하여</strong> 공간을 설계하고, 짓고, 운영하는 방식을 새롭게 정의합니다.

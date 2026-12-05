@@ -109,13 +109,11 @@ export default async function ProfessorPage() {
 
           <div className="mt-8">
             <h3 className="font-display text-2xl text-accent mb-4">Research Interests</h3>
-            <div className="grid sm:grid-cols-2 gap-2">
+            <ul className="flex flex-wrap gap-1.5">
               {researchInterests.map((interest) => (
-                <div key={interest} className="flex items-center px-2 py-0.5">
-                  <span className="rounded-md text-sm px-3 py-1.5 bg-highlight-soft text-highlight">{interest}</span>
-                </div>
+                <li key={interest} className="chip">{interest}</li>
               ))}
-            </div>
+            </ul>
           </div>
 
           <div className="mt-8">
