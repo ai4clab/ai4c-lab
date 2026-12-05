@@ -3,6 +3,8 @@ import { getMembers, Member } from '@/lib/notion'
 import { buildNotionImageProxyUrl } from '@/lib/notionImage'
 import Image from 'next/image'
 import Link from 'next/link'
+import MailButton from '@/components/MailButton'
+import { splitName } from '@/lib/names'
 
 export const revalidate = 60
 
@@ -37,13 +39,18 @@ function groupByRole(members: Member[]) {
 
 function MemberCard({ m }: { m: Member }) {
   const isProfessor = normalizeCourse(m.course) === 'Professor'
+  const { primary, secondary } = splitName(m.name)
 
-  // Only the professor card is a link, so only it gets a hover affordance.
-  // Border colors live in classes (not inline styles) so hover:border-accent can override them.
-  const card = (
-    <div className={`min-w-0 h-full border border-surface bg-white p-4 md:p-6 ${
-      isProfessor ? 'transition-all duration-300 group-hover:border-accent group-hover:-translate-y-1' : ''
+  // Only the professor card links somewhere, so only it gets a hover affordance.
+  // That link is stretched over the card (not wrapped around it) so the mail button
+  // inside can be its own link instead of a nested <a>.
+  return (
+    <div className={`group relative min-w-0 h-full flex flex-col border border-surface bg-white p-4 md:p-6 ${
+      isProfessor ? 'transition-all duration-300 hover:border-accent hover:-translate-y-1' : ''
     }`}>
+      {isProfessor && (
+        <Link href="/professor" aria-label={`${primary} 교수 소개 보기`} className="absolute inset-0 z-[1]" />
+      )}
       <div
         className="relative aspect-square rounded-full overflow-hidden mb-4 mx-auto"
         style={{
@@ -55,7 +62,7 @@ function MemberCard({ m }: { m: Member }) {
         {m.imageUrl ? (
           <Image
             src={buildNotionImageProxyUrl(m.imageUrl, 480, 480, 'cover')}
-            alt={m.name}
+            alt={primary}
             fill
             sizes="(max-width: 768px) calc(50vw - 72px), 160px"
             unoptimized
@@ -63,41 +70,29 @@ function MemberCard({ m }: { m: Member }) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center font-pretendard font-bold text-2xl text-accent">
-            {m.name.charAt(0)}
+            {primary.charAt(0)}
           </div>
         )}
       </div>
-      <div className="text-center">
-        <h3 className="font-pretendard font-semibold tracking-[-0.01em] text-lg text-ink mb-1">{m.name}</h3>
-        <p className="font-sans text-xs mb-2 text-highlight">
+      <div className="text-center flex flex-col flex-1">
+        <h3 className="mb-2">
+          <span className="block font-pretendard font-semibold tracking-[-0.01em] text-lg leading-snug text-ink text-balance">{primary}</span>
+          {secondary && (
+            <span lang="en" className="block mt-0.5 font-pretendard font-medium text-[13px] leading-snug text-muted text-balance">{secondary}</span>
+          )}
+        </h3>
+        <p className="font-sans text-xs mb-1 text-highlight">
           {isProfessor ? 'Professor' : (courseLabel[normalizeCourse(m.course)] ?? m.course)}
         </p>
-        {m.period && <p className="font-sans text-xs mb-3 text-muted">{m.period}</p>}
+        {m.period && <p className="font-sans text-xs text-muted tabular-nums">{m.period}</p>}
         {m.email && (
-          isProfessor ? (
-            <span className="block break-all font-sans text-xs text-muted">
-              {m.email}
-            </span>
-          ) : (
-            <a href={`mailto:${m.email}`} className="block break-all font-sans text-xs transition-colors hover:text-accent text-muted">
-              {m.email}
-            </a>
-          )
+          // mt-auto keeps the buttons on one line across cards of different heights.
+          <div className="mt-auto pt-4">
+            <MailButton email={m.email} name={primary} className="relative z-10" />
+          </div>
         )}
       </div>
     </div>
-  )
-
-  if (isProfessor) {
-    return (
-      <Link href="/professor" aria-label={`${m.name} 교수 소개 보기`} className="group block h-full">
-        {card}
-      </Link>
-    )
-  }
-
-  return (
-    card
   )
 }
 
@@ -144,7 +139,10 @@ export default async function MembersPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {alumni.map(m => (
               <div key={m.id} className="min-w-0 text-center p-4 border border-border bg-surface">
-                <p className="font-pretendard font-semibold text-sm break-words">{m.name}</p>
+                <p className="font-pretendard font-semibold text-sm">{splitName(m.name).primary}</p>
+                {splitName(m.name).secondary && (
+                  <p lang="en" className="font-pretendard text-[11px] leading-snug text-muted text-balance">{splitName(m.name).secondary}</p>
+                )}
                 <p className="font-sans text-xs mt-1 text-muted">{m.period}</p>
               </div>
             ))}
