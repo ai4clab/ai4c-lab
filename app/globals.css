@@ -17,8 +17,8 @@
   --highlight-soft: rgba(6, 133, 243, 0.1);  /* keyword chips, category badges */
   --highlight-tint: #dff1ff;                 /* status badges */
   --hover-tint: #eef7ff;                     /* row / button hover background */
-  --chip-bg: #e7f1fb;                        /* .chip: light tint ... */
-  --chip-text: #0b4a86;                      /* ... with dark text, ~8:1 contrast */
+  --chip-bg: #0b2f55;                        /* .chip: navy box ... */
+  --chip-text: #ffffff;                      /* ... with white text */
   --muted: #646a75;
   --border: #d7dde5;
   --surface: #f4f6f9;
@@ -70,8 +70,8 @@ html { scrollbar-color: #b7c1ce transparent; }
 }
 
 /* ── Chips (research keywords / interests) ──
-   Square, highlighter-style tag to match the site's sharp-cornered boxes:
-   tint only (no border), tight top/bottom, a little more room left/right. */
+   Square tag to match the site's sharp-cornered boxes: solid navy with
+   white text, tight top/bottom, a little more room left/right. */
 @layer components {
   .chip {
     display: inline-flex;

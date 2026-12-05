@@ -156,7 +156,7 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
                 type="button"
                 onClick={() => setTopicId('')}
                 aria-label={`${topic.title} 분야 필터 해제`}
-                className="inline-flex items-center justify-center w-4 h-4 hover:bg-highlight hover:text-white transition-colors"
+                className="inline-flex items-center justify-center w-4 h-4 hover:bg-white/25 transition-colors"
               >
                 <svg viewBox="0 0 12 12" aria-hidden="true" className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>
               </button>
