@@ -75,9 +75,15 @@ Google Scholar 변동사항을 Notion `ai4c-publications` DB로 자동 반영하
 - `scripts/sync-scholar-publications.js`
 
 ### 동작 방식
-1. 스케줄(12시간마다) 또는 수동 실행으로 GitHub Actions 실행
+1. 스케줄(매주 일요일 00:00 UTC = 09:00 KST) 또는 수동 실행으로 GitHub Actions 실행
 2. Scholar 프로필에서 논문 목록 파싱
-3. Notion Publications DB에 신규 논문 생성 + 기존 논문(citations/date/url 등) 갱신
+3. Notion Publications DB에 신규 논문 생성 + 기존 논문 갱신
+   - `citations`, `authors`, `journal`은 매번 Scholar 값으로 갱신
+   - `url`은 비어 있을 때만 채움 (DOI 등 직접 넣은 링크는 유지)
+   - `date`는 비어 있거나 연도가 Scholar와 다를 때만 `YYYY-01-01`로 갱신 (직접 넣은 정확한 날짜는 유지)
+
+> ⚠️ 공개 저장소는 60일 동안 커밋 등 활동이 없으면 GitHub가 예약 워크플로를 자동으로 비활성화합니다.
+> Actions 탭에서 "This scheduled workflow is disabled" 안내가 보이면 **Enable workflow**를 눌러 다시 켜 주세요.
 
 ### GitHub Secrets 설정
 레포지토리 `Settings > Secrets and variables > Actions`에 아래 시크릿 추가:

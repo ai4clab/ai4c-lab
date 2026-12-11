@@ -1,0 +1,43 @@
+name: CI
+
+# Pages read Notion while they prerender, so a full `next build` needs real secrets;
+# Vercel's preview deployment covers that. This job checks what can be checked without them.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Syntax check scripts
+        run: node --check scripts/sync-scholar-publications.js
+
+      - name: Audit production dependencies (critical)
+        run: npm audit --omit=dev --audit-level=critical
+        continue-on-error: true

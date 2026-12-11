@@ -263,11 +263,17 @@ async function main() {
     const currentUrl = existingPage.properties?.url?.url || ''
     const currentCitations = existingPage.properties?.citations?.number || 0
 
+    // Scholar only knows the year and gives a search link, so values edited by hand in
+    // Notion (an exact date, a DOI link) are kept: `url` is filled only when empty, and
+    // `date` is replaced only when empty or when its year differs from Scholar's.
+    const nextDate = currentDate && (!pub.year || currentDate.slice(0, 4) === String(pub.year)) ? currentDate : date || ''
+    const nextUrl = currentUrl || pub.url || ''
+
     const same =
       currentAuthors === pub.authors &&
       currentJournal === pub.journal &&
-      currentDate === (date || '') &&
-      currentUrl === (pub.url || '') &&
+      currentDate === nextDate &&
+      currentUrl === nextUrl &&
       currentCitations === (pub.citations || 0)
 
     if (same) {
@@ -275,15 +281,17 @@ async function main() {
       continue
     }
 
+    const properties = {
+      authors: { rich_text: richTextValue(pub.authors) },
+      journal: buildJournalPropertyValue(journalSchemaType, pub.journal),
+      citations: { number: pub.citations || 0 },
+    }
+    if (nextDate !== currentDate) properties.date = nextDate ? { date: { start: nextDate } } : { date: null }
+    if (nextUrl !== currentUrl) properties.url = { url: nextUrl || null }
+
     await notion.pages.update({
       page_id: existingPage.id,
-      properties: {
-        authors: { rich_text: richTextValue(pub.authors) },
-        journal: buildJournalPropertyValue(journalSchemaType, pub.journal),
-        date: date ? { date: { start: date } } : { date: null },
-        url: { url: pub.url || null },
-        citations: { number: pub.citations || 0 },
-      },
+      properties,
     })
     updated++
   }
