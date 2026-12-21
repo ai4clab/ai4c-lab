@@ -247,6 +247,24 @@ AI4C Lab(AI for Construction Laboratory, 한양대학교 건축공학부)의 연
 
 ---
 
+## 6A. 방문 통계: Google Analytics 4
+
+| 항목 | 내용 |
+|------|------|
+| 활성화 | 환경변수 `NEXT_PUBLIC_GA_MEASUREMENT_ID` 설정 시에만 gtag.js 로드·수집 |
+| 페이지 조회 | 라우트 변경마다 `page_view` 직접 전송(논문 필터 쿼리 `q/topic/year` 변경은 제외) |
+| 체류 시간 | `page_time` — 탭이 보이는 시간만 누적, 이동/숨김/종료 시 전송 |
+| 스크롤 | `scroll_depth` — 25/50/75/100% |
+| 상호작용 | 문서 단위 위임으로 모든 링크·버튼·탭 클릭(`ui_click`), 선택 상자 변경(`ui_change`), 메일·전화(`contact_click`) |
+| 검색 | 논문 검색어 `search` (결과 수 포함) |
+| 오류 | 404(`page_not_found`), 렌더 오류(`exception`) |
+| 개인정보 | 이메일 주소 마스킹, mailto 주소 미전송 |
+| 홈 영역 구분 | `data-analytics-section`: home-hero, home-news, home-research, home-contact |
+
+설정·이벤트 상세는 README의 "Google Analytics 4" 절 참조.
+
+---
+
 ## 7. 비기능 요구사항
 
 | 구분 | 요구사항(현행) |
@@ -257,7 +275,7 @@ AI4C Lab(AI for Construction Laboratory, 한양대학교 건축공학부)의 연
 | 접근성 | 시맨틱 랜드마크(`nav aria-label="주 메뉴"`, `address`), `aria-current`, 탭 ARIA, `sr-only` 보조 텍스트("(새 창)" 등), 장식 이미지 `aria-hidden`, `:focus-visible`, reduced-motion 대응 |
 | 반응형 | 768px(md) 기준 모바일/데스크톱 분기, 카드 그리드 단계별 열 수 |
 | 보안 | Notion 토큰은 서버 환경변수로만 사용, 이미지 프록시 입력 화이트리스트·DB 소속 검증, HTTPS 다운로드만 허용, 외부 링크 `noopener noreferrer` |
-| 배포 | Vercel, 환경변수 5종(NOTION_TOKEN + DB ID 4개) |
+| 배포 | Vercel, 환경변수 5종(NOTION_TOKEN + DB ID 4개) + 선택: GA 측정 ID |
 
 ---
 

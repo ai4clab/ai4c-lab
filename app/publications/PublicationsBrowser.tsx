@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { Publication } from '@/lib/notion'
 import { getResearchTopic, matchesTopic } from '@/lib/researchTopics'
+import { trackEvent } from '@/lib/analytics'
 
 const UNDER_REVIEW = 'under-review'
 
@@ -108,6 +109,18 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
       .map(k => ({ key: k, items: byKey.get(k)!.sort(comparePublications) }))
   }, [filtered, allGroups])
 
+  // Report a search once typing has paused, not on every keystroke.
+  useEffect(() => {
+    const term = q.trim()
+    if (!term) return
+    const t = window.setTimeout(() => {
+      trackEvent('search', { search_term: term, results_count: filtered.length, topic: topicId, year })
+    }, 1200)
+    return () => window.clearTimeout(t)
+    // Only a new search term is a new search; filter changes are tracked as clicks/changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q])
+
   const isFiltered = Boolean(q.trim() || topic || year)
   const reset = () => { setQ(''); setTopicId(''); setYear('') }
 
@@ -132,6 +145,7 @@ export default function PublicationsBrowser({ pubs, initial = { q: '', topic: ''
           <label className="md:w-56">
             <span className="sr-only">연도</span>
             <select
+              data-analytics-label="publication_year"
               value={year}
               onChange={e => setYear(e.target.value)}
               className="w-full h-11 px-3 border border-border bg-white text-sm"

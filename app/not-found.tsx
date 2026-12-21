@@ -1,8 +1,10 @@
 import Link from 'next/link'
+import NotFoundTracker from '@/components/NotFoundTracker'
 
 export default function NotFound() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-24 pb-20">
+      <NotFoundTracker />
       <p className="font-sans text-xs tracking-[0.15em] uppercase mb-4 text-highlight">404</p>
       <h1 className="font-display text-5xl md:text-6xl text-accent mb-6">Page Not Found</h1>
       <p className="text-muted mb-10">요청하신 페이지를 찾을 수 없습니다. 주소가 바뀌었거나 삭제된 페이지일 수 있습니다.</p>

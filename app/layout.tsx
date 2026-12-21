@@ -12,6 +12,7 @@ import '@fontsource/noto-sans-kr/700.css'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './globals.css'
 import Nav from '@/components/Nav'
+import Analytics from '@/components/Analytics'
 
 const MAP_URL = `https://map.naver.com/p/search/${encodeURIComponent('한양대학교 과학기술관')}`
 
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <body>
+        <Analytics />
         <Nav />
         <main>{children}</main>
         <footer className="border-t border-border mt-24 py-10 px-8">
