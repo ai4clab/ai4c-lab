@@ -98,7 +98,7 @@ export const revalidate = 60
 
 function NewsShell({ children }: { children: React.ReactNode }) {
   return (
-    <section className="px-8 py-12 md:pt-20 md:pb-20 bg-surface">
+    <section data-analytics-section="home-news" className="px-8 py-12 md:pt-20 md:pb-20 bg-surface">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-end justify-between mb-8 border-b border-border pb-6">
           <div>
@@ -191,7 +191,7 @@ async function ResearchSectionWithStats() {
 
 function ResearchSection({ stats }: { stats: TopicStats }) {
   return (
-    <section className="px-8 pt-12 pb-14 md:pt-20 md:pb-24">
+    <section data-analytics-section="home-research" className="px-8 pt-12 pb-14 md:pt-20 md:pb-24">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-end justify-between mb-8 border-b border-border pb-6">
           <div>
@@ -263,7 +263,7 @@ export default function HomePage() {
   return (
     <div>
       {/* ── Hero ── */}
-      <section className="relative md:min-h-[88vh] flex items-center overflow-hidden px-8">
+      <section data-analytics-section="home-hero" className="relative md:min-h-[88vh] flex items-center overflow-hidden px-8">
         <HeroSlideshow startIndex={heroStartIndex} />
 
         {/* Background grid */}
@@ -329,7 +329,7 @@ export default function HomePage() {
       </Suspense>
 
       {/* ── Contact Strip ── */}
-      <section className="px-8 py-12 md:py-20 bg-accent">
+      <section data-analytics-section="home-contact" className="px-8 py-12 md:py-20 bg-accent">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div>
             <h2 className="font-display text-3xl text-white mb-2">Get in Touch</h2>

@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { useEffect } from 'react'
+import { trackEvent } from '@/lib/analytics'
 
 // Shown when a page fails to render, e.g. when the Notion API is unreachable.
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error)
+    trackEvent('exception', { description: error.digest ? `render_error ${error.digest}` : 'render_error', fatal: false, page_path: window.location.pathname })
   }, [error])
 
   return (

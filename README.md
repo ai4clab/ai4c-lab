@@ -105,6 +105,43 @@ npm run sync:scholar
 
 ---
 
+## 📊 Google Analytics 4 (방문 통계)
+
+모든 페이지 조회, 페이지별 체류 시간, 스크롤 깊이, 모든 링크·버튼 클릭, 논문 검색 등을 GA4에 기록합니다.
+측정 ID가 없으면 아무것도 수집하지 않습니다.
+
+### 설정
+1. [analytics.google.com](https://analytics.google.com)에서 GA4 속성 생성 → **관리 > 데이터 스트림 > 웹** 추가 → 측정 ID(`G-XXXXXXXXXX`) 복사
+2. Vercel 환경 변수(및 로컬 `.env.local`)에 `NEXT_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXXXX` 추가 후 재배포
+3. **중요 — 중복 집계 방지**: 데이터 스트림 > 향상된 측정 > 톱니바퀴 > 페이지 조회 > 고급 설정에서
+   **"브라우저 기록 이벤트 기반 페이지 변경" 체크 해제** (페이지 조회는 사이트 코드가 직접 보냅니다)
+4. 아래 이벤트 매개변수를 보고서에서 쓰려면 **관리 > 맞춤 정의 > 맞춤 측정기준 만들기**(범위: 이벤트)로 등록:
+   `element_label`, `element_type`, `link_type`, `link_url`, `page_section`, `selected_value`, `percent_scrolled`, `method`, `reason`
+   그리고 맞춤 측정항목(단위: 초)으로 `engagement_seconds` 등록
+5. (선택) `contact_click`, `search`를 **관리 > 주요 이벤트**로 표시하면 문의·검색 전환을 따로 볼 수 있습니다
+
+테스트할 때는 `NEXT_PUBLIC_GA_DEBUG=true`로 두고 GA4 **관리 > DebugView**에서 실시간 확인하세요.
+
+### 수집 이벤트
+| 이벤트 | 시점 | 주요 매개변수 |
+|--------|------|---------------|
+| `page_view` | 모든 페이지 진입(클라이언트 이동 포함, 뉴스 `?page=` 포함) | `page_path`, `page_location`, `page_title` |
+| `page_time` | 페이지를 떠나거나 탭을 숨길 때, 그동안 **화면에 보인 시간** | `page_path`, `engagement_seconds`, `reason`(navigate/hidden/leave) |
+| `scroll_depth` | 페이지별 25·50·75·100% 도달 시 1회씩 | `page_path`, `percent_scrolled` |
+| `ui_click` | 모든 링크·버튼·탭 클릭(메뉴, CTA, 카드, 페이지 번호, 필터 해제, 언어 탭 등) | `element_label`, `element_type`, `link_type`(internal/outbound/email/phone), `link_url`, `page_section` |
+| `contact_click` | 메일·전화 링크 클릭 | `method`, `element_label`, `page_section` |
+| `ui_change` | 선택 상자 변경(논문 연도) | `element_label`, `selected_value` |
+| `search` | 논문 검색(입력이 1.2초 멈췄을 때) | `search_term`, `results_count` |
+| `page_not_found` | 404 페이지 노출 | `page_path`, `page_referrer` |
+| `exception` | 페이지 렌더 오류 | `description` |
+
+- 페이지별 총 체류 시간 = `page_time`의 `engagement_seconds` 합계. GA4 기본 보고서의 "평균 참여 시간"도 함께 사용할 수 있습니다.
+- 개인정보 보호: 이메일 주소는 전송하지 않으며(`[email]`로 가림), 메일 링크는 `link_type=email`로만 기록합니다.
+- 새 버튼·링크를 추가하면 코드 수정 없이 자동으로 수집됩니다. 이름을 직접 지정하려면 `data-analytics-label="..."`,
+  영역 이름은 `data-analytics-section="..."`, 수집 제외는 `data-analytics-ignore` 속성을 쓰세요. (구현: `components/Analytics.tsx`, `lib/analytics.ts`)
+
+---
+
 ## 🎨 디자인 커스터마이징
 
 - 색상: `app/globals.css`의 CSS 변수 수정
