@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { BASE_PATH, FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminState, type Scene } from '../_lib/rules'
+import { BASE_PATH, FIRST_YEAR, SEED_MONEY, TICKETS_MAX, YEAR_COUNT, type AdminState, type Scene } from '../_lib/rules'
 import { clock, errorCode, pct, post, tone, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
@@ -15,6 +15,7 @@ export default function Admin() {
   const { state, error, offset, accept, refresh } = useGame<AdminState>('admin')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [typed, setTyped] = useState<string | null>(null)
   const left = useCountdown(state?.deadline, offset)
 
   if (error === 'auth') return <div className="ws-landing"><LangToggle /><div className="ws-landing-body"><PinForm onDone={refresh} /></div></div>
@@ -24,6 +25,8 @@ export default function Admin() {
   const label = FIRST_YEAR + year
   const last = year === YEAR_COUNT - 1
   const finished = state.recaps.length
+  const ticketText = typed ?? String(state.tickets)
+  const ticketsOk = ticketText !== '' && Number(ticketText) <= TICKETS_MAX
   const waiting = players.filter(p => !p.submitted)
 
   const act = async (body: Record<string, unknown>) => {
@@ -40,7 +43,7 @@ export default function Admin() {
   const ask = (question: string, body: Record<string, unknown>) => { if (window.confirm(question)) act(body) }
 
   const next = () => {
-    if (phase === 'lobby') return ask(`참가자 ${players.length}명으로 시작할까요?`, { action: 'next' })
+    if (phase === 'lobby') return ask(`참가자 ${players.length}명, 뉴스 보기권 1인당 ${Number(ticketText)}장으로 시작할까요?`, { action: 'next', tickets: Number(ticketText) })
     if (phase === 'invest' && waiting.length > 0) {
       return ask(`아직 제출하지 않은 사람: ${waiting.map(p => p.name).join(', ')}\n자동 투자로 처리하고 마감할까요?`, { action: 'next' })
     }
@@ -83,7 +86,7 @@ export default function Admin() {
         <div>
           <section className="ws-card">
             <h2>진행</h2>
-            <button type="button" className="ws-btn ws-btn-main" disabled={busy || phase === 'final' || (phase === 'lobby' && players.length === 0)} onClick={next}>{nextLabel}</button>
+            <button type="button" className="ws-btn ws-btn-main" disabled={busy || phase === 'final' || (phase === 'lobby' && (players.length === 0 || !ticketsOk))} onClick={next}>{nextLabel}</button>
             {message && <p className="ws-error" role="alert">{message}</p>}
             {phase === 'invest' && (
               <div className="ws-chips">
@@ -91,6 +94,14 @@ export default function Admin() {
                 <button type="button" disabled={busy} onClick={() => act({ action: 'timer', seconds: 30 })}>+30초</button>
                 <button type="button" disabled={busy || state.deadline === null} onClick={() => act({ action: 'timer', seconds: 0 })}>타이머 끄기</button>
               </div>
+            )}
+            {phase === 'lobby' && (
+              <>
+                <label className="ws-field">뉴스 보기권 (1인당, 게임 전체 {YEAR_COUNT}라운드에서 사용)
+                  <input inputMode="numeric" autoComplete="off" value={ticketText} disabled={busy} onFocus={e => e.target.select()} onChange={e => setTyped(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+                </label>
+                {!ticketsOk && <p className="ws-error" role="alert">0~{TICKETS_MAX} 사이의 숫자를 입력하세요.</p>}
+              </>
             )}
             <label className="ws-field">라운드 제한 시간 (다음 라운드부터 적용)
               <select value={state.roundSeconds} disabled={busy} onChange={e => act({ action: 'round', seconds: Number(e.target.value) })}>
@@ -159,6 +170,7 @@ export default function Admin() {
                 {phase !== 'lobby' && (
                   <p className="ws-hold">
                     {phase === 'invest' && <b className={p.submitted ? 'ws-ok' : 'ws-wait'}>{p.submitted ? '제출 완료' : '미제출'}</b>}
+                    <span>보기권 {p.ticketsLeft}/{state.tickets}</span>
                     {p.auto && <b className="ws-wait">자동 투자</b>}
                     {p.alloc && state.stocks.filter(s => p.alloc![s.id]).map(s => <span key={s.id}>{tx(s.name)} {p.alloc![s.id]}%</span>)}
                   </p>

@@ -20,14 +20,17 @@ const dict = {
   rule1: ['모두 같은 돈으로 시작합니다. 해마다 투자 비율을 정해 제출하세요.', 'Everyone starts with the same money. Each year, set your percentages and submit.'],
   rule2: ['매해 총자산의 80% 이상을 투자해야 합니다.', 'Every year, invest at least 80% of your total assets.'],
   rule3: ['한 종목에 50% 이상 넣을 수 없습니다. (최대 49%)', 'You cannot put 50% or more in one stock. (49% at most)'],
-  rule4: ['뉴스 카드는 각자 1장만 받고, 열면 잠시 뒤 사라집니다. 나머지는 다른 사람에게 물어보세요!', 'You get only 1 news card and it vanishes soon after opening. Ask others about the rest!'],
+  rule4: ['비밀 뉴스는 보기권을 써야 볼 수 있습니다. 1장에 뉴스 1개이고, 잠시 뒤 사라집니다. 보기권은 게임 전체에서 나눠 쓰니 아껴 쓰세요!', 'Secret news costs a ticket: 1 ticket shows 1 news card for a short time. Your tickets must last the whole game, so spend them wisely!'],
   rule5: ['제출하지 않으면 지난해 비중이 유지되고, 규칙에 맞게 자동 조정됩니다.', 'If you do not submit, last year’s holdings stay and are adjusted automatically to fit the rules.'],
   rule6: ['종목은 실제 기업입니다. 이름은 마지막에 공개됩니다.', 'The stocks are real companies. Their names are revealed at the end.'],
   headline: ['1면 · 모두 공개', 'Front page · public'],
   secretNews: ['비밀 뉴스', 'Secret news'],
-  openNews: ['뉴스 열기', 'Open my news'],
-  openHint: ['1장 · 열면 10초 뒤 사라짐', '1 card · gone after 20 seconds'],
-  newsGone: ['시간 끝! 서로 물어보세요', 'Time’s up! Ask others'],
+  useTicket: ['보기권 쓰기', 'Use a ticket'],
+  ticketsLeft: ['남은 보기권', 'Tickets left'],
+  openHint: ['뉴스 1개 · 10초 뒤 사라짐', '1 card · gone after 20 s'],
+  newsGone: ['이미 본 뉴스', 'Already seen'],
+  noTickets: ['보기권을 다 썼어요. 서로 물어보세요!', 'No tickets left. Ask others!'],
+  allNews: ['올해 뉴스를 모두 봤어요', 'You saw all news this year'],
   newsLeft: ['초 뒤 사라짐', 's left'],
   portfolio: ['투자 비율 정하기', 'Set your investment'],
   clear: ['모두 0으로', 'Clear all'],
@@ -79,7 +82,7 @@ export type Key = keyof typeof dict
 
 const ERRORS: Record<string, Key> = {
   name: 'errName', taken: 'errTaken', pin: 'errPin', locked: 'errLocked', closed: 'errClosed', over: 'errOver',
-  full: 'errFull', stale: 'errStale', store: 'errStore', key: 'errKey', min: 'needMore', max: 'tooMuch',
+  full: 'errFull', stale: 'errStale', store: 'errStore', key: 'errKey', min: 'needMore', max: 'tooMuch', tickets: 'noTickets',
 }
 
 type Value = { lang: Lang; setLang: (l: Lang) => void; t: (k: Key) => string; tx: (v: Text) => string; err: (code: string) => string }

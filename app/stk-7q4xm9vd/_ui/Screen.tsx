@@ -82,7 +82,7 @@ function Investing({ state, left }: { state: AdminState; left: number | null }) 
         </section>
       </div>
       <footer>
-        <p>비밀 뉴스는 각자 1장뿐! 서로 정보를 교환하세요. <small>Only 1 secret news card each. Trade what you know!</small></p>
+        <p>비밀 뉴스는 보기권으로 볼 수 있어요. 서로 정보를 교환하세요! <small>Use a ticket to see secret news. Trade what you know!</small></p>
         <ul className="ws-tags">
           {[...state.players].sort((a, b) => a.name.localeCompare(b.name)).map(p => <li key={p.id} className={p.submitted ? 'is-on' : ''}>{p.submitted ? '✓ ' : ''}{p.name}</li>)}
         </ul>

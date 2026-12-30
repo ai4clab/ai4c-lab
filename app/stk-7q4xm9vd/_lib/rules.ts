@@ -10,6 +10,9 @@ export const FIRST_YEAR = 2010
 export const YEAR_COUNT = 12
 export const NAME_MAX = 16
 export const MAX_PLAYERS = 30
+/** News tickets per player for the whole game. The host sets the number before the start. */
+export const TICKETS_DEFAULT = 5
+export const TICKETS_MAX = 60
 /** Seconds an opened news card stays readable in each language. English readers get twice as long. */
 export const READ_SECONDS = { ko: 10, en: 20 } as const
 /** Default length of a round in seconds. 0 = no timer. */
@@ -62,6 +65,7 @@ export type NewsCard = {
   tag: Text
   /** Each language disappears when its reading time is over. */
   text: Partial<Text>
+  until: Record<Lang, number>
 }
 
 export type PlayerState = PublicState & {
@@ -73,8 +77,12 @@ export type PlayerState = PublicState & {
     /** Assets at the start and after each finished year. */
     history: number[]
     submitted: boolean
-    /** null = not opened yet this year. */
-    news: { cards: NewsCard[]; until: Record<Lang, number> } | null
+    /** Cards bought with tickets this year, oldest first. */
+    news: NewsCard[]
+    /** News tickets left for the rest of the game. */
+    tickets: number
+    /** False when this year's cards are all seen. */
+    moreNews: boolean
     /** Starting point for this year's editor: what was submitted, or last year's holdings after price moves. */
     draft: Alloc
     /** Last finished year, per stock. */
@@ -91,12 +99,14 @@ export type AdminPlayer = RankRow & {
   alloc: Alloc | null
   auto: boolean
   accessReleased: boolean
+  ticketsLeft: number
 }
 
 export type AdminState = PublicState & {
   players: AdminPlayer[]
   rankingShown: boolean
   roundSeconds: number
+  tickets: number
   screen: { scene: Scene; year: number }
 }
 

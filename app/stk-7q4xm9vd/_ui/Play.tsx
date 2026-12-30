@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   BASE_PATH, FIRST_YEAR, MAX_PER_STOCK, MIN_INVESTED, SEED_MONEY, checkAlloc, investedTotal,
-  type Alloc, type PlayerState,
+  type Alloc, type NewsCard, type PlayerState,
 } from '../_lib/rules'
 import { clock, errorCode, pct, post, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang, type Key } from './i18n'
@@ -108,19 +108,31 @@ function Ranking({ state }: { state: PlayerState }) {
 
 type InvestProps = { state: PlayerState; left: number | null; offset: number; accept: (s: PlayerState) => void }
 
+function Card({ card, offset }: { card: NewsCard; offset: number }) {
+  const { t, tx, lang } = useLang()
+  const left = useCountdown(card.until[lang], offset)
+  const text = left ? card.text[lang] : undefined
+  if (!text) return <li className="is-seen"><span className="ws-news-icon" aria-hidden="true">{card.icon}</span><span><b>{tx(card.tag)}</b> <small>{t('newsGone')}</small></span></li>
+  return (
+    <li>
+      <span className="ws-news-icon" aria-hidden="true">{card.icon}</span>
+      <b>{text}</b>
+      <span className="ws-num ws-read-left">{lang === 'ko' ? `${left}${t('newsLeft')}` : `${left} ${t('newsLeft')}`}</span>
+    </li>
+  )
+}
+
 function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { closed: boolean }) {
-  const { t, tx, lang, err } = useLang()
+  const { t, tx, err } = useLang()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const news = state.me.news
-  const left = useCountdown(news?.until[lang], offset)
-  const readable = !!news && !!left && news.cards.some(c => c.text[lang])
+  const { news, tickets, moreNews } = state.me
 
   const open = async () => {
     setBusy(true)
     setError('')
     try {
-      accept(await post<PlayerState>({ action: 'open', gameId: state.gameId, year: state.year }))
+      accept(await post<PlayerState>({ action: 'open', gameId: state.gameId, year: state.year, opened: news.length }))
     } catch (e) {
       setError(err(errorCode(e)))
     }
@@ -132,33 +144,17 @@ function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { c
       <small>{t('headline')}</small>
       <h2>{state.front && tx(state.front)}</h2>
       <div className="ws-secret">
-        {!news && (
-          <div className="ws-row">
-            <p><b>{t('secretNews')}</b><small>{t('openHint')}</small></p>
-            <button type="button" className="ws-btn ws-btn-main ws-btn-small" onClick={open} disabled={busy || closed}>{t('openNews')}</button>
-          </div>
-        )}
-        {news && (
-          <div className="ws-row">
-            <b>{t('secretNews')}</b>
-            {readable
-              ? <span className="ws-num ws-read-left">{lang === 'ko' ? `${left}${t('newsLeft')}` : `${left} ${t('newsLeft')}`}</span>
-              : <small>{t('newsGone')}</small>}
-          </div>
-        )}
-        {news && readable && (
+        <div className="ws-row">
+          <p><b>{t('secretNews')}</b><small>{t(!moreNews ? 'allNews' : tickets === 0 ? 'noTickets' : 'openHint')}</small></p>
+          {moreNews && tickets > 0 && (
+            <button type="button" className="ws-btn ws-btn-main ws-btn-small ws-ticket" onClick={open} disabled={busy || closed}>
+              {t('useTicket')}<small className="ws-num">{t('ticketsLeft')} {tickets}</small>
+            </button>
+          )}
+        </div>
+        {news.length > 0 && (
           <ul className="ws-news">
-            {news.cards.map(c => (
-              <li key={c.tag.en}>
-                <span className="ws-news-icon" aria-hidden="true">{c.icon}</span>
-                <b>{c.text[lang]}</b>
-              </li>
-            ))}
-          </ul>
-        )}
-        {news && !readable && (
-          <ul className="ws-keywords">
-            {news.cards.map(c => <li key={c.tag.en}>{c.icon} <b>{tx(c.tag)}</b> <small>{lang === 'ko' ? c.tag.en : c.tag.ko}</small></li>)}
+            {[...news].reverse().map(c => <Card key={c.tag.en} card={c} offset={offset} />)}
           </ul>
         )}
         {error && <p className="ws-error" role="alert">{error}</p>}
