@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { ATTEMPTS, DEFAULT_FLOOR, MAX_TRIES, STOP_AT, WORD_MAX } from '../_lib/rules'
+import { ATTEMPTS, DEFAULT_FLOOR, MAX_TRIES, STOP_AT, WORD_MAX, type Attempt, type PublicState } from '../_lib/rules'
+import type { Word } from '../_lib/words'
 import { errorCode } from './client'
 import { useT } from './i18n'
 
@@ -79,5 +80,41 @@ export function Rules() {
       <li>{t(`아무도 못 맞히면 출제자가 점수를 받고 다음 힌트를 냅니다. (최대 ${ATTEMPTS}번, 1·2·3점)`, `If nobody is right, the presenter scores and gives another hint (up to ${ATTEMPTS}, worth 1, 2 and 3 points).`)}</li>
       <li>{t('2라운드는 점수가 2배입니다.', 'Points are doubled in round 2.')}</li>
     </ol>
+  )
+}
+
+export const nameOf = (state: PublicState, id: string | null) => state.players.find(p => p.id === id)?.name ?? '?'
+
+export const LETTERS = 'ABCDEFGH'
+
+export function WordName({ word }: { word: Word }) {
+  return <><b lang="en">{word.en}</b> <small lang="ko">{word.ko}</small></>
+}
+
+/** The hidden word: a black bar, which opens at the end of the turn. */
+export function Secret({ word, open }: { word: Word | null; open: boolean }) {
+  const { t } = useT()
+  return (
+    <p className={`hw-secret${open ? ' is-open' : ''}`}>
+      {word ? <WordName word={word} /> : <span aria-label={t('숨겨진 단어', 'Hidden word')} />}
+    </p>
+  )
+}
+
+export function PastHints({ attempts, state }: { attempts: Attempt[]; state: PublicState }) {
+  const { t } = useT()
+  if (!attempts.length) return null
+  return (
+    <section className="hw-card">
+      <h2>{t('지난 힌트', 'Earlier hints')}</h2>
+      <ul className="hw-past">
+        {attempts.map(a => (
+          <li key={a.hint.word}>
+            <p><b lang="en">{a.hint.word}</b> <span className="hw-num">{a.hint.percent.toFixed(1)}%</span></p>
+            <small>{t('오답', 'Wrong')}: {a.answers.map(x => `${nameOf(state, x.id)} ${x.word ?? '–'}`).join(', ')}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

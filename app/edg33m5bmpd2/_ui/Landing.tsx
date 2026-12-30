@@ -8,29 +8,25 @@ import { errorCode, post } from './client'
 import { useT } from './i18n'
 import { LangToggle, Meter, Rules, WordForm } from './parts'
 
-export default function Landing({ room }: { room: string }) {
+export default function Landing({ joining }: { joining: boolean }) {
   const { t, err } = useT()
   const router = useRouter()
+  const [player, setPlayer] = useState(joining)
   const [name, setName] = useState('')
-  const [code, setCode] = useState(room)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const enter = async (body: Record<string, unknown>) => {
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      await post({ ...body, name })
+      await post({ action: 'join', name })
       router.push(`${BASE_PATH}/play`)
-    } catch (e) {
-      setError(err(errorCode(e)))
+    } catch (x) {
+      setError(err(errorCode(x)))
       setBusy(false)
     }
-  }
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (code) enter({ action: 'join', code })
-    else setError(t('방 코드를 입력하거나 새 방을 만드세요.', 'Enter a room code or make a new room.'))
   }
 
   return (
@@ -40,22 +36,26 @@ export default function Landing({ room }: { room: string }) {
         <h1><span className="hw-redacted">HIDDEN</span> WORD</h1>
         <p>{t('내 단어는 숨기고, 남의 단어는 맞히세요. 2~6명, 영어 단어로 합니다.', 'Hide your word and find theirs. 2 to 6 players, in easy English.')}</p>
       </header>
-      <form className="hw-card hw-enter" onSubmit={submit}>
-        <label>
-          <span>{t('이름', 'Your name')}</span>
-          <input value={name} onChange={e => setName(e.target.value)} maxLength={NAME_MAX} autoComplete="off" />
-        </label>
-        <label>
-          <span>{t('방 코드', 'Room code')}</span>
-          <input
-            className="hw-code-input" value={code} placeholder="ABCD" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-            onChange={e => setCode(e.target.value.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase())}
-          />
-        </label>
-        {error && <p className="hw-error" role="alert">{error}</p>}
-        <button className="hw-btn hw-btn-main" disabled={busy || !name.trim()}>{t('방에 들어가기', 'Join room')}</button>
-        <button type="button" className="hw-btn" disabled={busy || !name.trim()} onClick={() => enter({ action: 'create' })}>{t('새 방 만들기', 'Make a new room')}</button>
-      </form>
+      {player ? (
+        <form className="hw-card hw-enter" onSubmit={submit}>
+          <label>
+            <span>{t('이름', 'Your name')}</span>
+            <input value={name} onChange={e => setName(e.target.value)} maxLength={NAME_MAX} autoComplete="off" autoFocus />
+          </label>
+          {error && <p className="hw-error" role="alert">{error}</p>}
+          <button className="hw-btn hw-btn-main" disabled={busy || !name.trim()}>{t('입장하기', 'Join')}</button>
+          <button type="button" className="hw-link" onClick={() => setPlayer(false)}>{t('뒤로', 'Back')}</button>
+        </form>
+      ) : (
+        <div className="hw-roles">
+          <button type="button" className="is-player" onClick={() => setPlayer(true)}>
+            <b>{t('참가자', 'Player')}</b><small>{t('내 휴대폰으로 게임하기', 'Play on this phone')}</small>
+          </button>
+          <button type="button" onClick={() => router.push(`${BASE_PATH}/screen`)}>
+            <b>{t('중계 스크린', 'Big screen')}</b><small>{t('TV나 빔에 띄우고 진행하기', 'Show and run the game on a TV')}</small>
+          </button>
+        </div>
+      )}
       <PracticeCard />
       <section className="hw-card">
         <h2>{t('게임 방법', 'How to play')}</h2>

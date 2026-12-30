@@ -1,6 +1,6 @@
 import Landing from './_ui/Landing'
 
-export default function Page({ searchParams }: { searchParams: { room?: string | string[] } }) {
-  const room = typeof searchParams.room === 'string' ? searchParams.room.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase() : ''
-  return <Landing room={room} />
+/** `?join`, used by the QR code and the invite link, goes straight to the name. */
+export default function Page({ searchParams }: { searchParams: { join?: string | string[] } }) {
+  return <Landing joining={searchParams.join !== undefined} />
 }

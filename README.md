@@ -144,7 +144,7 @@ npm run sync:scholar
 
 ## 🕵️ 히든 워드 게임
 
-주소는 `app/edg33m5bmpd2/_lib/rules.ts`의 `BASE_PATH`입니다 (메뉴·검색에 나오지 않음, 2~6명). 워크숍 투자 게임과 별개이며 같은 Redis(`KV_REST_API_URL`, `KV_REST_API_TOKEN`)만 함께 씁니다.
+주소는 `app/edg33m5bmpd2/_lib/rules.ts`의 `BASE_PATH`입니다 (메뉴·검색에 나오지 않음, 2~6명). 방은 하나뿐이고, 첫 화면에서 참가자(이름만 입력)와 중계 스크린(`/screen`, 비밀번호 없음)을 고릅니다. 중계 스크린은 공개 정보(`PublicState`)만 받습니다. 워크숍 투자 게임과 별개이며 같은 Redis(`KV_REST_API_URL`, `KV_REST_API_TOKEN`)만 함께 씁니다.
 
 - 숨길 단어: `app/edg33m5bmpd2/_lib/words.ts` (한 줄이 한 분야). 단어를 추가하면 `scripts/hidden-word-data.py`로 유사도 사전을 다시 만드세요.
 - 시간·횟수·점수: `app/edg33m5bmpd2/_lib/rules.ts`

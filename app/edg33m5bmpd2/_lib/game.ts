@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'crypto'
 import {
-  ATTEMPTS, DEFAULT_FLOOR, ENVELOPES, ENVELOPE_WORDS, FLOORS, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, NAME_MAX, ROUNDS, SECONDS, STOP_AT, WORD_MAX, points,
-  type Attempt, type Hint, type Phase, type State, type Try, type Turn,
+  ATTEMPTS, CLOSE_IN, DEFAULT_FLOOR, ENVELOPES, ENVELOPE_WORDS, FLOORS, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, NAME_MAX, ROUNDS, SECONDS, STOP_AT, WORD_MAX, points,
+  type Attempt, type Hint, type Phase, type PublicState, type State, type Try, type Turn,
 } from './rules'
 import { compare, givesAway, isAnswer, lookUp, strongHint } from './similarity'
 import { HIDDEN, TOPICS, type Word } from './words'
@@ -13,12 +13,14 @@ export type Player = {
   picks: (string | null)[]
 }
 export type Room = {
-  code: string; host: string; players: Player[]; floor: number
+  host: string; players: Player[]; floor: number
   phase: Phase; round: number; turn: number; attempt: number; deadline: number | null
+  /** Time left in ms while paused; the deadline is null then. */
+  paused: number | null
   envelopes: string[][]; order: string[]
   tries: Try[]; hint: Hint | null; guesses: Record<string, string>
   attempts: Attempt[]; history: Turn[]
-  /** Words dealt in earlier games of this room, so a rematch brings new ones. */
+  /** Words dealt in earlier games, so a rematch brings new ones. */
   dealt: string[]
 }
 
@@ -61,20 +63,24 @@ function cleanName(raw: string) {
 }
 const newPlayer = (name: string): Player => ({ id: randomUUID().slice(0, 8), token: randomUUID(), name: cleanName(name), score: 0, envelope: null, picks: [] })
 
-export function createRoom(code: string, name: string): Room {
-  const host = newPlayer(name)
-  return {
-    code, host: host.id, players: [host], floor: DEFAULT_FLOOR, phase: 'lobby', round: 0, turn: 0, attempt: 0, deadline: null,
-    envelopes: [], order: [], tries: [], hint: null, guesses: {}, attempts: [], history: [], dealt: [],
-  }
-}
+export const emptyRoom = (): Room => ({
+  host: '', players: [], floor: DEFAULT_FLOOR, phase: 'lobby', round: 0, turn: 0, attempt: 0, deadline: null, paused: null,
+  envelopes: [], order: [], tries: [], hint: null, guesses: {}, attempts: [], history: [], dealt: [],
+})
 
-export function join(room: Room, name: string): Player {
+/** `known` is the player this browser already is: they come back, with the new name if the game has not started. */
+export function join(room: Room, name: string, known?: Player): Player {
+  if (known && room.phase !== 'lobby') return known
   const player = newPlayer(name)
   const key = (n: string) => n.normalize('NFKC').toLowerCase().replace(/\s/g, '')
   if (room.phase !== 'lobby') refuse('started')
+  if (room.players.some(p => p !== known && key(p.name) === key(player.name))) refuse('taken')
+  if (known) {
+    known.name = player.name
+    return known
+  }
   if (room.players.length >= MAX_PLAYERS) refuse('full')
-  if (room.players.some(p => key(p.name) === key(player.name))) refuse('taken')
+  if (!room.players.length) room.host = player.id
   room.players.push(player)
   return player
 }
@@ -85,6 +91,7 @@ const usedHints = (room: Room) => room.attempts.map(a => a.hint.word)
 
 function go(room: Room, phase: Phase, now: number, seconds: number | null) {
   room.phase = phase
+  room.paused = null
   room.deadline = seconds === null ? null : now + seconds * 1000
 }
 
@@ -164,34 +171,20 @@ export const stepOf = (r: { phase: Phase; round: number; turn: number; attempt: 
 
 export function act(room: Room, me: Player, body: Action, now: number) {
   const { action, value } = body
-  const isHost = room.host === me.id
   if (action === 'leave') {
     if (room.phase !== 'lobby' && room.phase !== 'final') refuse('playing')
     return remove(room, me.id)
   }
   if (body.step !== stepOf(room)) refuse('late')
   const during = (phase: Phase) => room.phase === phase || refuse('late')
+  if (HOST_ACTIONS.includes(action)) {
+    if (room.host !== me.id || (action === 'kick' && value === me.id)) refuse('invalid')
+    if (action === 'again') during('final')
+    return manage(room, action, value, now)
+  }
+  if (room.paused !== null) refuse('paused')
 
   switch (action) {
-    case 'floor':
-      during('lobby')
-      if (!isHost || !FLOORS.includes(Number(value))) refuse('invalid')
-      room.floor = Number(value)
-      return
-    case 'kick':
-      during('lobby')
-      if (!isHost || value === me.id) refuse('invalid')
-      return remove(room, String(value))
-    case 'start': {
-      during('lobby')
-      if (!isHost) refuse('invalid')
-      if (room.players.length < MIN_PLAYERS) refuse('few')
-      // Enough words for several rematches; after that, old ones may return.
-      if (room.dealt.length + ENVELOPES * ENVELOPE_WORDS > HIDDEN.length * 0.8) room.dealt = []
-      room.envelopes = dealEnvelopes(room.dealt)
-      room.dealt.push(...room.envelopes.flat())
-      return go(room, 'envelope', now, SECONDS.envelope)
-    }
     case 'envelope': {
       during('envelope')
       const i = Number(value)
@@ -230,13 +223,59 @@ export function act(room: Room, me: Player, body: Action, now: number) {
       if (Object.keys(room.guesses).length === room.players.length - 1) finishGuess(room, now)
       return
     }
+    default:
+      refuse('invalid')
+  }
+}
+
+/** What the first player may also do from a phone, so that a game works without the big screen. */
+const HOST_ACTIONS = ['floor', 'kick', 'start', 'next', 'again']
+
+/** The buttons of the big screen. It is not a player and never learns anything secret. */
+export function control(room: Room, body: Action, now: number) {
+  if (body.step !== stepOf(room)) refuse('late')
+  manage(room, body.action, body.value, now)
+}
+
+function manage(room: Room, action: string, value: unknown, now: number) {
+  const during = (phase: Phase) => room.phase === phase || refuse('late')
+  switch (action) {
+    case 'floor':
+      during('lobby')
+      if (!FLOORS.includes(Number(value))) refuse('invalid')
+      room.floor = Number(value)
+      return
+    case 'kick':
+      during('lobby')
+      return remove(room, String(value))
+    case 'start': {
+      during('lobby')
+      if (room.players.length < MIN_PLAYERS) refuse('few')
+      // Enough words for several rematches; after that, old ones may return.
+      if (room.dealt.length + ENVELOPES * ENVELOPE_WORDS > HIDDEN.length * 0.8) room.dealt = []
+      room.envelopes = dealEnvelopes(room.dealt)
+      room.dealt.push(...room.envelopes.flat())
+      return go(room, 'envelope', now, SECONDS.envelope)
+    }
     case 'next':
       during('result')
-      if (!isHost) refuse('invalid')
       return afterResult(room, now)
+    case 'pause':
+      if (room.deadline === null) return
+      room.paused = Math.max(1000, room.deadline - now)
+      room.deadline = null
+      return
+    case 'resume':
+      if (room.paused === null) return
+      room.deadline = now + room.paused
+      room.paused = null
+      return
+    case 'close':
+      if (room.deadline === null) refuse('late')
+      room.deadline = Math.min(room.deadline!, now + CLOSE_IN * 1000)
+      return
+    // Back to the lobby with the same players: after a game, or in the middle of one that got stuck.
     case 'again':
-      during('final')
-      if (!isHost) refuse('invalid')
       for (const p of room.players) Object.assign(p, { score: 0, envelope: null, picks: [] })
       Object.assign(room, { round: 0, turn: 0, attempt: 0, order: [], tries: [], hint: null, guesses: {}, attempts: [], history: [], envelopes: [] })
       return go(room, 'lobby', now, null)
@@ -255,30 +294,41 @@ function remove(room: Room, id: string) {
   if (room.host === id && room.players[0]) room.host = room.players[0].id
 }
 
-/** What one player may see. Everything secret is left out here, not hidden in the page. */
-export function view(room: Room, me: Player, now: number): State {
+const presenterNow = (room: Room) => (room.phase === 'hint' || room.phase === 'guess' || room.phase === 'result' ? presenterOf(room)! : null)
+
+/** What everyone may see, the big screen included. Everything secret is left out here, not hidden in the page. */
+export function publicView(room: Room, now: number): PublicState {
   const { phase } = room
-  const inTurn = phase === 'hint' || phase === 'guess' || phase === 'result'
-  const presenter = inTurn ? presenterOf(room)! : null
+  const presenter = presenterNow(room)
   const ready = (p: Player) =>
     phase === 'envelope' ? p.envelope !== null : phase === 'word' ? !!p.picks[room.round] : phase === 'guess' ? !!room.guesses[p.id] : false
   return {
-    code: room.code, phase, round: room.round, turn: room.turn, attempt: room.attempt, deadline: room.deadline, now, floor: room.floor,
+    phase, round: room.round, turn: room.turn, attempt: room.attempt, deadline: room.deadline, now, paused: room.paused, floor: room.floor,
     players: room.players.map(p => ({ id: p.id, name: p.name, score: p.score, host: p.id === room.host, envelope: p.envelope, ready: ready(p) })),
     order: room.order,
     presenter: presenter?.id ?? null,
-    attempts: inTurn ? room.attempts : [],
+    attempts: presenter ? room.attempts : [],
     hint: phase === 'guess' ? room.hint : null,
+    tried: phase === 'hint' ? room.tries.length : 0,
     answer: phase === 'result' && turnOver(room) ? wordOf(secretOf(room)) : null,
     history: room.history,
+  }
+}
+
+/** What one player may see: the public part and their own words. */
+export function view(room: Room, me: Player, now: number): State {
+  const { phase } = room
+  const presenting = presenterNow(room) === me
+  return {
+    ...publicView(room, now),
     me: {
       id: me.id,
       words: me.envelope === null ? [] : room.envelopes[me.envelope].map(wordOf),
       picks: me.picks,
       used: me.picks.slice(0, room.round).filter((w): w is string => !!w),
       guess: phase === 'guess' ? room.guesses[me.id] ?? null : null,
-      secret: presenter === me ? wordOf(secretOf(room)) : null,
-      tries: presenter === me && (phase === 'hint' || phase === 'guess') ? room.tries : [],
+      secret: presenting ? wordOf(secretOf(room)) : null,
+      tries: presenting && (phase === 'hint' || phase === 'guess') ? room.tries : [],
     },
   }
 }
