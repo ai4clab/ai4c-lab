@@ -1,9 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  BASE_PATH, MAX_PER_STOCK, MIN_INVESTED, SEED_MONEY, checkAlloc, investedTotal,
+  BASE_PATH, MAX_PER_STOCK, MIN_INVESTED, READ_SECONDS, SEED_MONEY, checkAlloc, investedTotal, sideName,
   type Alloc, type NewsCard, type PlayerState,
 } from '../_lib/rules'
 import { clock, errorCode, pct, post, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
@@ -13,7 +13,7 @@ import { Change, LangToggle, StockName } from './parts'
 const RULE_TEXT: Record<string, Key> = { min: 'needMore', max: 'tooMuch', over: 'over', invalid: 'errServer' }
 
 export default function Play() {
-  const { t, err } = useLang()
+  const { t, err, lang } = useLang()
   const router = useRouter()
   const { state, error, offset, accept } = useGame<PlayerState>('player')
   const left = useCountdown(state?.deadline, offset)
@@ -37,7 +37,7 @@ export default function Play() {
       <header className="ws-top">
         <div className="ws-top-row">
           <div className="ws-top-money">
-            <small>{me.name} · {t('totalAsset')}</small>
+            <small>{me.myName} · {me.team > 0 && `${sideName(me, lang)} `}{t('totalAsset')}</small>
             <p><strong className="ws-num">{won(me.asset)}</strong> <span className={`ws-top-gain ws-num ${tone(gain)}`}>{pct(gain)}</span> <span className="ws-top-tickets">{t('tickets')} <b className="ws-num">{me.tickets}</b></span></p>
           </div>
           <div className="ws-top-side">
@@ -55,7 +55,7 @@ export default function Play() {
       <div className="ws-body">
         {state.ranking && <Ranking state={state} />}
         {phase === 'lobby' && <Lobby state={state} />}
-        {phase === 'invest' && <Invest key={`${state.gameId}-${year}`} state={state} left={left} offset={offset} accept={accept} />}
+        {phase === 'invest' && <Invest key={`${state.gameId}-${year}-${me.id}`} state={state} left={left} offset={offset} accept={accept} />}
         {phase === 'result' && <Result state={state} />}
         {phase === 'final' && <Reveal state={state} />}
       </div>
@@ -67,18 +67,28 @@ function Rules() {
   const { t } = useLang()
   return (
     <ol className="ws-rules">
-      {(['rule1', 'rule2', 'rule3', 'rule4', 'rule5', 'rule6'] as Key[]).map(k => <li key={k}>{t(k)}</li>)}
+      {(['rule1', 'rule2', 'rule3', 'rule4', 'rule5', 'rule6', 'rule7'] as Key[]).map(k => <li key={k}>{t(k)}</li>)}
     </ol>
   )
 }
 
 function Lobby({ state }: { state: PlayerState }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
+  const { me } = state
   return (
     <>
       <section className="ws-card ws-center">
         <p className="ws-big">{t('waitStart')}</p>
         <p className="ws-dim ws-num">{state.start} → {state.start + state.rounds - 1} · {state.rounds} {t('rounds')} · {t('players')} {state.playerCount}</p>
+      </section>
+      <section className="ws-card ws-center">
+        <h2>{t('yourTeam')}</h2>
+        {me.team > 0 ? (
+          <>
+            <p className="ws-huge">{sideName(me, lang)}</p>
+            <p>{me.members.join(' · ')}</p>
+          </>
+        ) : <p className="ws-dim">{t('noTeam')}</p>}
       </section>
       <section className="ws-card">
         <h2>{t('howTo')}</h2>
@@ -89,7 +99,7 @@ function Lobby({ state }: { state: PlayerState }) {
 }
 
 function Ranking({ state }: { state: PlayerState }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   return (
     <section className="ws-card">
       <h2>{t(state.phase === 'final' ? 'finalRanking' : 'ranking')}</h2>
@@ -97,7 +107,7 @@ function Ranking({ state }: { state: PlayerState }) {
         {state.ranking!.map(r => (
           <li key={r.id} className={r.id === state.me.id ? 'is-me' : ''}>
             <b className="ws-num">{r.rank}</b>
-            <span>{r.name}{r.id === state.me.id && ` (${t('me')})`}</span>
+            <span>{sideName(r, lang)}{r.id === state.me.id && ` (${t(r.team ? 'yourTeam' : 'me')})`}{r.team > 0 && <small className="ws-dim ws-members">{r.members.join(' · ')}</small>}</span>
             <span className="ws-num">{won(r.asset)}</span>
           </li>
         ))}
@@ -110,7 +120,7 @@ type InvestProps = { state: PlayerState; left: number | null; offset: number; ac
 
 function Card({ card, offset }: { card: NewsCard; offset: number }) {
   const { t, tx, lang } = useLang()
-  const left = useCountdown(card.until[lang], offset)
+  const left = Math.min(useCountdown(card.until[lang], offset) ?? 0, READ_SECONDS[lang])
   const text = left ? card.text[lang] : undefined
   if (!text) return <li className="is-seen"><span className="ws-news-icon" aria-hidden="true">{card.icon}</span><span><b>{tx(card.tag)}</b> <small>{t('newsGone')}</small></span></li>
   return (
@@ -195,20 +205,51 @@ function useKeyboardHeight() {
 function Invest({ state, left, offset, accept }: InvestProps) {
   const { t, tx, err } = useLang()
   const { me, stocks } = state
-  const [alloc, setAlloc] = useState<Alloc>(me.draft)
+  // Changes the server does not have yet. They stay on top of the shared draft, which teammates may change meanwhile.
+  const [edits, setEdits] = useState<Alloc>({})
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const alloc = { ...me.draft, ...edits }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const closed = left === 0
   const keyboard = useKeyboardHeight()
   const total = investedTotal(alloc)
   const problem = checkAlloc(alloc, stocks.filter(s => s.listed).map(s => s.id))
-  const saved = me.submitted && sameAlloc(alloc, me.draft)
+  const saved = me.submitted !== null && sameAlloc(alloc, me.submitted)
+
+  /** One request at a time, so an older change can never land after a newer one. */
+  const send = (body: Record<string, unknown>, sent: Alloc) => {
+    const run = queue.current.then(async () => {
+      accept(await post<PlayerState>({ gameId: state.gameId, year: state.year, ...body }))
+      setEdits(now => Object.fromEntries(Object.entries(now).filter(([id, v]) => sent[id] !== v)))
+    })
+    queue.current = run.catch(() => {})
+    return run
+  }
+
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    if (closed || busy || Object.keys(edits).length === 0) return
+    let live = true
+    const timer = setTimeout(() => {
+      send({ action: 'draft', set: edits }, edits).catch(() => {
+        // Offline or a busy server: the change stays on this phone and goes out again.
+        setTimeout(() => { if (live) setRetry(n => n + 1) }, 1500)
+      })
+    }, 250)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edits, closed, busy, retry])
 
   const set = (id: string, value: number) => {
     setError('')
-    setAlloc(a => {
+    setEdits(now => {
+      const a = { ...me.draft, ...now }
       const room = 100 - (investedTotal(a) - (a[id] ?? 0))
-      return { ...a, [id]: Math.max(0, Math.min(MAX_PER_STOCK, room, Math.round(value) || 0)) }
+      return { ...now, [id]: Math.max(0, Math.min(MAX_PER_STOCK, room, Math.round(value) || 0)) }
     })
   }
 
@@ -216,7 +257,7 @@ function Invest({ state, left, offset, accept }: InvestProps) {
     setBusy(true)
     setError('')
     try {
-      accept(await post<PlayerState>({ action: 'submit', gameId: state.gameId, year: state.year, alloc }))
+      await send({ action: 'submit', alloc }, alloc)
     } catch (e) {
       setError(err(errorCode(e)))
     }
@@ -229,7 +270,7 @@ function Invest({ state, left, offset, accept }: InvestProps) {
       <section className="ws-card">
         <div className="ws-row">
           <h2>{t('portfolio')}</h2>
-          <button type="button" className="ws-link" onClick={() => setAlloc({})} disabled={closed}>{t('clear')}</button>
+          <button type="button" className="ws-link" onClick={() => setEdits(Object.fromEntries(stocks.filter(s => s.listed).map(s => [s.id, 0])))} disabled={closed}>{t('clear')}</button>
         </div>
         <ul className="ws-stocks">
           {stocks.map(s => {

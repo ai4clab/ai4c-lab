@@ -3,7 +3,7 @@
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
-const KEY = 'ws:stk3'
+const KEY = 'ws:stk4'
 const TTL = 60 * 60 * 24 * 14 // leftovers delete themselves two weeks after the last change
 const TIMEOUT = 4000
 
