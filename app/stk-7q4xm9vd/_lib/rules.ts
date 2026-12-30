@@ -13,7 +13,7 @@ export const MAX_PLAYERS = 30
 /** Seconds an opened news card stays readable in each language. English readers get twice as long. */
 export const READ_SECONDS = { ko: 10, en: 20 } as const
 /** Default length of a round in seconds. 0 = no timer. */
-export const ROUND_SECONDS = 180
+export const ROUND_SECONDS = 600
 
 export type Lang = 'ko' | 'en'
 export type Text = Record<Lang, string>

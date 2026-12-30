@@ -8,7 +8,7 @@ import { Change, LangToggle, PinForm } from './parts'
 
 // Host page. Korean first with short English beside it, because only the host reads it.
 
-const ROUND_OPTIONS = [120, 180, 240, 300, 0]
+const ROUND_OPTIONS = [180, 300, 600, 900, 0]
 
 export default function Admin() {
   const { t, tx, err } = useLang()
