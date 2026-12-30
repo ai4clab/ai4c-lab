@@ -1,6 +1,6 @@
 // Rules and types shared by the server and the browser. Nothing secret here.
 
-export const BASE_PATH = '/w1n73r-w0rk5hop'
+export const BASE_PATH = '/stk-7q4xm9vd'
 export const SEED_MONEY = 100_000_000
 /** Each year at least this share of total assets must be invested. */
 export const MIN_INVESTED = 80

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminPlayer, type AdminState } from '../_lib/rules'
+import { BASE_PATH, FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminPlayer, type AdminState } from '../_lib/rules'
 import { clock, pct, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
@@ -58,7 +58,7 @@ function Join({ state }: { state: AdminState }) {
         <p className="ws-num ws-join-years">2010 → 2021</p>
         <h1>2010 투자왕<small>Back to 2010</small></h1>
         <p>QR을 찍고 이름을 입력해 입장하세요.<small>Scan the code and enter your name to join.</small></p>
-        <p className="ws-url">ai4c.hanyang.ac.kr/w1n73r-w0rk5hop</p>
+        <p className="ws-url">ai4c.hanyang.ac.kr{BASE_PATH}</p>
         <ul className="ws-tags">{[...state.players].map(p => <li key={p.id} className="is-on">{p.name}</li>)}</ul>
       </div>
       <svg viewBox={`-4 -4 ${QR_SIZE + 8} ${QR_SIZE + 8}`} role="img" aria-label="QR code" shapeRendering="crispEdges">

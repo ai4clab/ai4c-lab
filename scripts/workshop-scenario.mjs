@@ -5,7 +5,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const dir = new URL('../app/w1n73r-w0rk5hop/_lib/', import.meta.url)
+const dir = new URL('../app/stk-7q4xm9vd/_lib/', import.meta.url)
 const plain = new URL('scenario.plain.json', dir)
 const enc = new URL('scenario.enc.ts', dir)
 const mode = process.argv[2]
