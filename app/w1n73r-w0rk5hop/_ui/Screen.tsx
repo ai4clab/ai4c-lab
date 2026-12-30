@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminPlayer, type AdminState } from '../_lib/rules'
-import { clock, pct, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
+import { clock, pct, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
 import { QR_PATH, QR_SIZE } from './qr'
@@ -117,7 +117,7 @@ function Stocks({ state, year }: { state: AdminState; year: number }) {
           const w = (len(v) / (up + down || 1)) * 100
           return (
             <li key={s.id} style={{ animationDelay: `${(rows.length - 1 - i) * 0.12}s` }}>
-              <span>{s.name.ko} <small>{s.name.en} · {s.prices[year + 1] != null && won(s.prices[year + 1]!)}{state.phase === 'final' && s.realName ? ` = ${s.realName.ko}` : ''}</small></span>
+              <span>{s.name.ko} <small>{s.name.en} · {s.prices[year + 1] != null && priceText(s.prices[year + 1]!, s.region)}{state.phase === 'final' && s.realName ? ` = ${s.realName.ko}` : ''}</small></span>
               <div><i className={v < 0 ? 'is-down' : ''} style={{ width: `${w}%`, left: `${v < 0 ? zero - w : zero}%` }} /></div>
               <b className="ws-num"><Change value={v} /></b>
             </li>

@@ -160,7 +160,7 @@ export default function Admin() {
                   <p className="ws-hold">
                     {phase === 'invest' && <b className={p.submitted ? 'ws-ok' : 'ws-wait'}>{p.submitted ? '제출 완료' : '미제출'}</b>}
                     {p.auto && <b className="ws-wait">자동 투자</b>}
-                    {p.alloc && state.stocks.filter(s => p.alloc![s.id]).map(s => <span key={s.id}>{tx(s.name)} {p.alloc![s.id].toLocaleString('en-US')}{t('shares')}</span>)}
+                    {p.alloc && state.stocks.filter(s => p.alloc![s.id]).map(s => <span key={s.id}>{tx(s.name)} {p.alloc![s.id]}%</span>)}
                   </p>
                 )}
                 <div className="ws-chips">

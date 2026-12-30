@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto'
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
 import { ADMIN_COOKIE, PLAYER_COOKIE, adminToken, gameEnabled, isAdminToken, pinMatches } from '../_lib/auth'
-import { pricesOf, simulate, type Simulated } from '../_lib/engine'
+import { listedIds, simulate, type Simulated } from '../_lib/engine'
 import {
   BASE_PATH, MAX_PLAYERS, NAME_MAX, READ_SECONDS, ROUND_SECONDS, YEAR_COUNT, checkAlloc,
   type AdminPlayer, type AdminState, type Alloc, type Lang, type Phase, type PlayerState, type PublicState, type RankRow, type Scene,
@@ -287,9 +287,8 @@ async function playerChange(body: { year?: unknown; gameId?: unknown }, make: (d
 function submit(body: { year?: unknown; gameId?: unknown; alloc?: unknown }) {
   if (!body.alloc || typeof body.alloc !== 'object' || Array.isArray(body.alloc)) return fail('invalid')
   const alloc = body.alloc as Alloc
-  return playerChange(body, ({ game, players, allocs }, id) => {
-    const { asset } = simulate(players[id].joinYear, allocs[id] ?? {}, game.year)
-    const broken = checkAlloc(alloc, pricesOf(game.year), asset)
+  return playerChange(body, ({ game }, id) => {
+    const broken = checkAlloc(alloc, listedIds(game.year))
     if (broken) return fail(broken)
     return { [F.alloc(id, game.year)]: JSON.stringify(Object.fromEntries(Object.entries(alloc).filter(([, v]) => v > 0))) }
   })
