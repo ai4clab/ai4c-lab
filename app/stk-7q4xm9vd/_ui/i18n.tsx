@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Lang, Text } from '../_lib/rules'
 
 const dict = {
-  title: ['2010 투자왕', 'Back to 2010'],
-  subtitle: ['2010년으로 돌아가 12년 동안 투자합니다. 마지막에 가장 부자인 사람이 승리!', 'Go back to 2010 and invest for 12 years. The richest player at the end wins!'],
+  title: ['타임머신 투자왕', 'Time Machine Investor'],
+  subtitle: ['과거로 돌아가 해마다 주식에 투자합니다. 마지막에 가장 부자인 사람이 승리!', 'Go back in time and invest year by year. The richest player at the end wins!'],
   asPlayer: ['참여자로 입장', 'Join as a player'],
   asAdmin: ['관리자로 입장', 'Enter as the host'],
   yourName: ['사용자 이름', 'Your name'],
@@ -26,7 +26,13 @@ const dict = {
   headline: ['1면 · 모두 공개', 'Front page · public'],
   secretNews: ['비밀 뉴스', 'Secret news'],
   useTicket: ['보기권 쓰기', 'Use a ticket'],
-  ticketsLeft: ['남은 보기권', 'Tickets left'],
+  tickets: ['보기권', 'Tickets'],
+  confirmTicket: ['보기권 1장을 쓸까요?', 'Use 1 ticket?'],
+  ticketsLeft: ['남은 보기권', 'Tickets left:'],
+  ticketUnit: ['장', ''],
+  confirmYes: ['쓰기', 'Use'],
+  cancel: ['취소', 'Cancel'],
+  rounds: ['라운드', 'rounds'],
   openHint: ['뉴스 1개 · 10초 뒤 사라짐', '1 card · gone after 20 s'],
   newsGone: ['이미 본 뉴스', 'Already seen'],
   noTickets: ['보기권을 다 썼어요. 서로 물어보세요!', 'No tickets left. Ask others!'],

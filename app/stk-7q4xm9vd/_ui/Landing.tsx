@@ -32,7 +32,7 @@ export default function Landing() {
     <div className="ws-landing">
       <LangToggle />
       <div className="ws-landing-body">
-        <p className="ws-landing-years" aria-hidden="true">2010<i>→</i>2021</p>
+        <p className="ws-landing-years" aria-hidden="true">20??<i>→</i>20??</p>
         <h1>{t('title')}</h1>
         <p className="ws-landing-sub">{t('subtitle')}</p>
         {view === 'choose' && (

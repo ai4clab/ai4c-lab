@@ -4,21 +4,26 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { ADMIN_COOKIE, PLAYER_COOKIE, adminToken, gameEnabled, isAdminToken, pinMatches } from '../_lib/auth'
 import { listedIds, simulate, type Simulated } from '../_lib/engine'
 import {
-  BASE_PATH, MAX_PLAYERS, NAME_MAX, READ_SECONDS, ROUND_SECONDS, TICKETS_DEFAULT, TICKETS_MAX, YEAR_COUNT, checkAlloc,
+  BASE_PATH, FIRST_YEAR, LAST_YEAR, MAX_PLAYERS, NAME_MAX, READ_SECONDS, ROUND_SECONDS, START_DEFAULT, TICKETS_DEFAULT, TICKETS_MAX, checkAlloc,
   type AdminPlayer, type AdminState, type Alloc, type Lang, type Phase, type PlayerState, type PublicState, type RankRow, type Scene,
 } from '../_lib/rules'
-import { ScenarioLocked, scenario } from '../_lib/scenario'
+import { ScenarioLocked, scenarioFor } from '../_lib/scenario'
 import { StoreNotConfigured, changeIf, claimField, failures, readAll, setField } from '../_lib/store'
 
 export const dynamic = 'force-dynamic'
 
 type Game = {
-  id: string; phase: Phase; year: number; deadline: number | null
+  id: string; phase: Phase; deadline: number | null
+  /** Calendar year of round 0, and how many rounds (one per year). */
+  start: number; rounds: number
+  /** 0-based round. */
+  year: number
   /** Ranking visible on the players' phones. */
   ranking: boolean
   roundSeconds: number
-  /** News tickets per player for the whole game. */
+  /** News tickets for the whole game: what everyone gets, and the players who get a different number. */
   tickets: number
+  given: Record<string, number>
   screen: { scene: Scene; year: number }
 }
 /** One news card and when its ticket was used. */
@@ -42,8 +47,8 @@ const DEADLINE_GRACE = 2000
 const TIMER_MAX = 60 * 60 * 1000
 
 const newGame = (): Game => ({
-  id: randomUUID().slice(0, 8), phase: 'lobby', year: 0, deadline: null, ranking: false,
-  roundSeconds: ROUND_SECONDS, tickets: TICKETS_DEFAULT, screen: { scene: 'main', year: 0 },
+  id: randomUUID().slice(0, 8), phase: 'lobby', start: START_DEFAULT, rounds: LAST_YEAR - START_DEFAULT + 1, year: 0, deadline: null, ranking: false,
+  roundSeconds: ROUND_SECONDS, tickets: TICKETS_DEFAULT, given: {}, screen: { scene: 'main', year: 0 },
 })
 const nameKey = (name: string) => name.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status })
@@ -71,12 +76,14 @@ async function load() {
 }
 type Data = Awaited<ReturnType<typeof load>>
 
+const plan = (game: Game) => scenarioFor(game.start, game.rounds)
 const finishedYears = (game: Game) => (game.phase === 'result' || game.phase === 'final' ? game.year + 1 : game.year)
 
 function build({ game, players, allocs }: Data, forAdmin: boolean) {
   const finished = finishedYears(game)
+  const { stocks, years } = plan(game)
   const sims: Record<string, Simulated> = {}
-  for (const [id, p] of Object.entries(players)) sims[id] = simulate(p.joinYear, allocs[id] ?? {}, finished)
+  for (const [id, p] of Object.entries(players)) sims[id] = simulate(stocks, p.joinYear, allocs[id] ?? {}, finished)
 
   const order = Object.entries(players).sort(([x, a], [y, b]) => sims[y].asset - sims[x].asset || a.joinedAt - b.joinedAt)
   const rows: RankRow[] = []
@@ -86,11 +93,12 @@ function build({ game, players, allocs }: Data, forAdmin: boolean) {
     rows.push({ id, name: p.name, asset, rank: prev && prev.asset === asset ? prev.rank : i + 1 })
   })
 
-  const { stocks, years } = scenario()
   const showNames = forAdmin || game.phase === 'final'
   const pub: PublicState = {
     gameId: game.id,
     phase: game.phase,
+    start: game.start,
+    rounds: game.rounds,
     year: game.year,
     deadline: game.deadline,
     now: Date.now(),
@@ -133,14 +141,12 @@ function adminState(data: Data): AdminState {
 
 const openedNow = (data: Data, id: string) => data.news[id]?.[data.game.year] ?? []
 
-function ticketsLeft(data: Data, id: string) {
-  const used = Object.values(data.news[id] ?? {}).reduce((n, opened) => n + opened.length, 0)
-  return Math.max(0, data.game.tickets - used)
-}
+const ticketsUsed = (data: Data, id: string) => Object.values(data.news[id] ?? {}).reduce((n, opened) => n + opened.length, 0)
+const ticketsLeft = (data: Data, id: string) => Math.max(0, (data.game.given[id] ?? data.game.tickets) - ticketsUsed(data, id))
 
 /** A card this player has not seen: the one the fewest others hold this year, so that there is something to trade. */
 function pickCard(data: Data, id: string): number | null {
-  const count = scenario().years[data.game.year].cards.length
+  const count = plan(data.game).years[data.game.year].cards.length
   const mine = openedNow(data, id).map(o => o.card)
   const holders = Array<number>(count).fill(0)
   for (const other of Object.keys(data.players)) for (const o of openedNow(data, other)) holders[o.card]++
@@ -154,7 +160,7 @@ function pickCard(data: Data, id: string): number | null {
 function openedNews(data: Data, id: string): PlayerState['me']['news'] {
   if (data.game.phase === 'lobby') return []
   return openedNow(data, id).map(({ card, at }) => {
-    const { icon, tag, text } = scenario().years[data.game.year].cards[card]
+    const { icon, tag, text } = plan(data.game).years[data.game.year].cards[card]
     const until = { ko: at + READ_SECONDS.ko * 1000, en: at + READ_SECONDS.en * 1000 }
     // Both languages are sent while they last, so switching the language switches the news too.
     const readable = (['ko', 'en'] as Lang[]).filter(l => Date.now() < until[l])
@@ -174,7 +180,7 @@ function playerState(data: Data, id: string): PlayerState {
       submitted: !!submitted,
       news: openedNews(data, id),
       tickets: ticketsLeft(data, id),
-      moreNews: openedNow(data, id).length < scenario().years[data.game.year].cards.length,
+      moreNews: openedNow(data, id).length < plan(data.game).years[data.game.year].cards.length,
       draft: submitted ?? sim.carried,
       lastResult: sim.applied[finished - 1] ?? null,
     },
@@ -267,7 +273,7 @@ async function join(raw: string) {
   }
 
   const joinYear = finishedYears(game)
-  if (joinYear >= YEAR_COUNT) return fail('over', 409)
+  if (joinYear >= game.rounds) return fail('over', 409)
   if (Object.keys(players).length >= MAX_PLAYERS) return fail('full', 409)
   const id = randomUUID().slice(0, 8)
   const player: Player = { name, token, joinYear, joinedAt: Date.now() }
@@ -304,7 +310,7 @@ function submit(body: { year?: unknown; gameId?: unknown; alloc?: unknown }) {
   if (!body.alloc || typeof body.alloc !== 'object' || Array.isArray(body.alloc)) return fail('invalid')
   const alloc = body.alloc as Alloc
   return playerChange(body, ({ game }, id) => {
-    const broken = checkAlloc(alloc, listedIds(game.year))
+    const broken = checkAlloc(alloc, listedIds(plan(game).stocks, game.year))
     if (broken) return fail(broken)
     return { [F.alloc(id, game.year)]: JSON.stringify(Object.fromEntries(Object.entries(alloc).filter(([, v]) => v > 0))) }
   })
@@ -324,7 +330,8 @@ function openNews(body: { year?: unknown; gameId?: unknown; opened?: unknown }) 
 }
 
 async function adminAction(body: Record<string, unknown>) {
-  const { fields, gameRaw, game, players } = await load()
+  const data = await load()
+  const { fields, gameRaw, game, players } = data
   // Applied only if the game has not changed since it was read, so two host devices cannot undo each other.
   const done = async (next: Game, set: Record<string, string> = {}, remove: string[] = []) => {
     if (!(await changeIf(F.game, gameRaw, { ...set, [F.game]: JSON.stringify(next) }, remove))) return fail('stale', 409)
@@ -341,16 +348,12 @@ async function adminAction(body: Record<string, unknown>) {
   switch (body.action) {
     case 'next': {
       if (stale) return fail('stale', 409)
-      if (game.phase === 'lobby') {
-        const tickets = body.tickets ?? game.tickets
-        if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 0 || tickets > TICKETS_MAX) return fail('invalid')
-        return done({ ...invest(0), tickets })
-      }
+      if (game.phase === 'lobby') return done(invest(0))
       if (game.phase === 'invest') {
         return done({ ...game, phase: 'result', deadline: null, ranking: false, screen: { scene: 'stocks', year: game.year } })
       }
       if (game.phase === 'result') {
-        return game.year + 1 < YEAR_COUNT
+        return game.year + 1 < game.rounds
           ? done(invest(game.year + 1))
           : done({ ...game, phase: 'final', deadline: null, screen: main(game.year) })
       }
@@ -363,6 +366,26 @@ async function adminAction(body: Record<string, unknown>) {
       if (game.phase === 'result') return done({ ...base, phase: 'invest' })
       if (game.phase === 'invest') return done(game.year > 0 ? { ...base, phase: 'result', year: game.year - 1, screen: main(game.year - 1) } : { ...base, phase: 'lobby' })
       return fail('stale', 409)
+    }
+    case 'years': {
+      if (stale || game.phase !== 'lobby') return fail('stale', 409)
+      const { start, end } = body
+      const isYear = (y: unknown): y is number => typeof y === 'number' && Number.isInteger(y) && y >= FIRST_YEAR && y <= LAST_YEAR
+      if (!isYear(start) || !isYear(end) || end < start) return fail('invalid')
+      // Anything entered before the host stepped back to the lobby belongs to the old years.
+      return done({ ...game, start, rounds: end - start + 1 }, {}, fields.filter(f => /^[aw]:/.test(f)))
+    }
+    case 'tickets': {
+      const { id, count } = body
+      if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > TICKETS_MAX) return fail('invalid')
+      if (id === undefined) {
+        if (game.phase !== 'lobby') return fail('stale', 409)
+        const used = Object.keys(players).filter(p => ticketsUsed(data, p) > 0)
+        return done({ ...game, tickets: count, given: Object.fromEntries(used.map(p => [p, count + ticketsUsed(data, p)])) })
+      }
+      if (typeof id !== 'string' || !Object.hasOwn(players, id)) return fail('invalid')
+      // `count` is what the player has left from now on, so tickets already used come on top.
+      return done({ ...game, given: { ...game.given, [id]: count + ticketsUsed(data, id) } })
     }
     case 'timer': {
       if (stale || game.phase !== 'invest') return fail('stale', 409)
@@ -394,11 +417,14 @@ async function adminAction(body: Record<string, unknown>) {
     case 'remove': {
       const id = String(body.id ?? '')
       if (!players[id]) return fail('invalid')
-      return done(game, {}, [F.name(players[id].name), ...fields.filter(f => !f.startsWith('n:') && f.split(':')[1] === id)])
+      const { [id]: _, ...given } = game.given
+      return done({ ...game, given }, {}, [F.name(players[id].name), ...fields.filter(f => !f.startsWith('n:') && f.split(':')[1] === id)])
     }
     case 'reset': {
-      const next = { ...newGame(), roundSeconds: game.roundSeconds, tickets: game.tickets }
       const keep = body.keepPlayers === true
+      const next = {
+        ...newGame(), start: game.start, rounds: game.rounds, roundSeconds: game.roundSeconds, tickets: game.tickets, given: keep ? game.given : {},
+      }
       const set: Record<string, string> = {}
       if (keep) for (const [id, p] of Object.entries(players)) set[F.player(id)] = JSON.stringify({ ...p, joinYear: 0 })
       return done(next, set, fields.filter(f => /^[aw]:/.test(f) || (!keep && /^[pns]:/.test(f))))

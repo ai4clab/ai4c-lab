@@ -6,13 +6,15 @@ export const SEED_MONEY = 100_000_000
 export const MIN_INVESTED = 80
 /** "50% or more in one stock" is not allowed, so with whole percents the cap is 49. */
 export const MAX_PER_STOCK = 49
-export const FIRST_YEAR = 2010
-export const YEAR_COUNT = 12
+/** Years with prices and news. The host picks a range of them, one round per year. */
+export const FIRST_YEAR = 2000
+export const LAST_YEAR = 2021
+export const START_DEFAULT = 2010
 export const NAME_MAX = 16
 export const MAX_PLAYERS = 30
-/** News tickets per player for the whole game. The host sets the number before the start. */
+/** News tickets per player for the whole game. The host can give each player a different number. */
 export const TICKETS_DEFAULT = 5
-export const TICKETS_MAX = 60
+export const TICKETS_MAX = 99
 /** Seconds an opened news card stays readable in each language. English readers get twice as long. */
 export const READ_SECONDS = { ko: 10, en: 20 } as const
 /** Default length of a round in seconds. 0 = no timer. */
@@ -46,6 +48,9 @@ export type RankRow = { id: string; name: string; asset: number; rank: number }
 export type PublicState = {
   gameId: string
   phase: Phase
+  /** Calendar year of the first round. Lists per year below start there too. */
+  start: number
+  rounds: number
   /** 0-based round. */
   year: number
   deadline: number | null
@@ -106,6 +111,7 @@ export type AdminState = PublicState & {
   players: AdminPlayer[]
   rankingShown: boolean
   roundSeconds: number
+  /** What new players get. */
   tickets: number
   screen: { scene: Scene; year: number }
 }
