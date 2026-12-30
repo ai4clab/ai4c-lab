@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ATTEMPTS, BASE_PATH, ENVELOPES, FLOORS, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, ROUNDS, STOP_AT, points,
+  ATTEMPTS, BASE_PATH, ENVELOPES, FLOOR, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, ROUNDS, STOP_AT, points,
   type State, type Turn,
 } from '../_lib/rules'
 import { clock, post, stepOf, useAction, useCountdown, useRoom } from './client'
@@ -97,14 +97,6 @@ function Lobby({ state, send }: Props) {
             </li>
           ))}
         </ul>
-        {host ? (
-          <label className="hw-setting">
-            <span>{t('힌트 최저 유사도', 'Lowest similarity for a hint')}<small>{t('못 넘기면 게임이 아주 가까운 단어를 공개해요', 'If missed, the game reveals a very close word')}</small></span>
-            <select value={state.floor} disabled={busy} onChange={e => run('floor', Number(e.target.value))}>
-              {FLOORS.map(f => <option key={f} value={f}>{f ? `${f}%` : t('제한 없음', 'No limit')}</option>)}
-            </select>
-          </label>
-        ) : state.floor > 0 && <p className="hw-dim">{t(`힌트 최저 유사도: ${state.floor}%`, `Lowest similarity for a hint: ${state.floor}%`)}</p>}
         {error && <p className="hw-error" role="alert">{error}</p>}
         {host
           ? <button type="button" className="hw-btn hw-btn-main" disabled={busy || state.players.length < MIN_PLAYERS} onClick={() => run('start')}>
@@ -187,15 +179,14 @@ function HintPhase({ state, send, left }: Props) {
           button={t('입력', 'Enter')} disabled={left === 0 || state.paused !== null} onSend={w => send('try', w)}
         />
         <p className="hw-dim">{t(
-          `${STOP_AT}%를 넘기면 바로 공개, ${MAX_TRIES}개를 다 쓰거나 시간이 끝나면 가장 높은 단어가 공개돼요.`,
-          `${STOP_AT}% or more is revealed at once. After ${MAX_TRIES} tries or when time is up, the highest one is.`)}
-          {state.floor > 0 && ` ${t(`${state.floor}% 이상이어야 해요.`, `It must reach ${state.floor}%.`)}`}
+          `${STOP_AT}% 이상이면 바로 공개, ${MAX_TRIES}개를 다 쓰거나 시간이 끝나면 가장 높은 단어가 공개돼요. ${FLOOR}% 이상이어야 해요.`,
+          `${STOP_AT}% or more is revealed at once. After ${MAX_TRIES} tries or when time is up, the highest one is. It must reach ${FLOOR}%.`)}
         </p>
         <ul className="hw-tries" aria-live="polite">
           {[...tries].reverse().map(x => (
             <li key={x.word} className={x.percent === best ? 'is-best' : ''}>
               <b lang="en">{x.word}</b><span className="hw-num">{x.percent.toFixed(1)}%</span><Meter percent={x.percent} />
-              {x.percent === best && <small>{t('지금 끝나면 이 단어가 공개돼요', 'This one would be revealed')}</small>}
+              {x.percent === best && <small>{x.percent >= FLOOR ? t('지금 끝나면 이 단어가 공개돼요', 'This one would be revealed') : t(`${FLOOR}%에 못 미쳐서, 지금 끝나면 게임이 대신 공개해요`, `Below ${FLOOR}%: the game would give the hint instead`)}</small>}
             </li>
           ))}
         </ul>

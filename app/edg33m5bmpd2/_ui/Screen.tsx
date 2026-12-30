@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
-  ATTEMPTS, CLOSE_IN, ENVELOPES, FLOORS, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, ROUNDS, points,
+  ATTEMPTS, CLOSE_IN, ENVELOPES, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, ROUNDS, points,
   type PublicState,
 } from '../_lib/rules'
 import { clock, post, stepOf, useAction, useCountdown, useRoom } from './client'
@@ -120,12 +120,6 @@ function Lobby({ state, send }: Props & Send) {
           ))}
           {!state.players.length && <li className="hw-dim">{t('아직 아무도 없어요', 'Nobody yet')}</li>}
         </ul>
-        <label className="hw-setting">
-          <span>{t('힌트 최저 유사도', 'Lowest similarity for a hint')}<small>{t('못 넘기면 게임이 아주 가까운 단어를 공개해요', 'If missed, the game reveals a very close word')}</small></span>
-          <select value={state.floor} disabled={busy} onChange={e => run('floor', Number(e.target.value))}>
-            {FLOORS.map(f => <option key={f} value={f}>{f ? `${f}%` : t('제한 없음', 'No limit')}</option>)}
-          </select>
-        </label>
         {error && <p className="hw-error" role="alert">{error}</p>}
         <button type="button" className="hw-btn hw-btn-main" disabled={busy || few} onClick={() => run('start')}>
           {few ? t('2명부터 시작할 수 있어요', 'Needs 2 players') : t('게임 시작', 'Start game')}

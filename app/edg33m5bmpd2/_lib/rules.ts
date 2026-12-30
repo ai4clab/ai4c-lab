@@ -8,13 +8,12 @@ export const NAME_MAX = 12
 export const WORD_MAX = 30
 export const ROUNDS = 2
 export const ATTEMPTS = 3
-export const MAX_TRIES = 10
-export const STOP_AT = 95
+export const MAX_TRIES = 5
+export const STOP_AT = 90
 export const ENVELOPES = 8
 export const ENVELOPE_WORDS = 5
-/** Choices for the lowest similarity a hint may have. 0 = no limit, the original rule. */
-export const FLOORS = [0, 50, 60, 70]
-export const DEFAULT_FLOOR = 60
+/** The lowest similarity a hint may have. Below it, the game gives a strong hint instead. */
+export const FLOOR = 60
 export const SECONDS = { envelope: 40, word: 40, hint: 120, guess: 30, result: 10, turnEnd: 15 }
 /** Seconds left after the big screen closes a step early: enough for phones to send a word that is still being typed. */
 export const CLOSE_IN = 5
@@ -41,7 +40,6 @@ export type PublicState = {
   deadline: number | null; now: number
   /** Time left in ms while the game is paused. */
   paused: number | null
-  floor: number
   players: PlayerView[]
   /** Player ids in presenting order. */
   order: string[]
