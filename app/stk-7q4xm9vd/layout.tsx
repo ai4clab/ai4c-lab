@@ -4,7 +4,7 @@ import { gameEnabled } from './_lib/auth'
 import { LangProvider } from './_ui/i18n'
 import './workshop.css'
 
-// Temporary workshop game. To remove it: delete this folder and components/SiteChrome.tsx
+// Temporary workshop game. To remove it: delete this folder and its path in components/SiteChrome.tsx
 // (and its use in app/layout.tsx), scripts/workshop-scenario.mjs, then the Redis
 // store, WORKSHOP_ADMIN_PIN and WORKSHOP_DATA_KEY in Vercel.
 
