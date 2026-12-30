@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
-  BASE_PATH, FIRST_YEAR, MAX_PER_STOCK, MIN_INVESTED, SEED_MONEY, checkAlloc, investedTotal,
+  BASE_PATH, MAX_PER_STOCK, MIN_INVESTED, SEED_MONEY, checkAlloc, investedTotal,
   type Alloc, type NewsCard, type PlayerState,
 } from '../_lib/rules'
 import { clock, errorCode, pct, post, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
@@ -38,13 +38,13 @@ export default function Play() {
         <div className="ws-top-row">
           <div className="ws-top-money">
             <small>{me.name} · {t('totalAsset')}</small>
-            <p><strong className="ws-num">{won(me.asset)}</strong> <span className={`ws-top-gain ws-num ${tone(gain)}`}>{pct(gain)}</span></p>
+            <p><strong className="ws-num">{won(me.asset)}</strong> <span className={`ws-top-gain ws-num ${tone(gain)}`}>{pct(gain)}</span> <span className="ws-top-tickets">{t('tickets')} <b className="ws-num">{me.tickets}</b></span></p>
           </div>
           <div className="ws-top-side">
             <LangToggle />
             {phase !== 'lobby' && (
               <p className="ws-num">
-                {FIRST_YEAR + year}
+                {state.start + year}
                 {left !== null && <b className={`ws-timer${left <= 30 ? ' is-low' : ''}`}>{clock(left)}</b>}
               </p>
             )}
@@ -78,7 +78,7 @@ function Lobby({ state }: { state: PlayerState }) {
     <>
       <section className="ws-card ws-center">
         <p className="ws-big">{t('waitStart')}</p>
-        <p className="ws-dim">{t('players')} {state.playerCount}</p>
+        <p className="ws-dim ws-num">{state.start} → {state.start + state.rounds - 1} · {state.rounds} {t('rounds')} · {t('players')} {state.playerCount}</p>
       </section>
       <section className="ws-card">
         <h2>{t('howTo')}</h2>
@@ -126,6 +126,7 @@ function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { c
   const { t, tx, err } = useLang()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
   const { news, tickets, moreNews } = state.me
 
   const open = async () => {
@@ -136,22 +137,30 @@ function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { c
     } catch (e) {
       setError(err(errorCode(e)))
     }
+    setAsking(false)
     setBusy(false)
   }
+  const canOpen = moreNews && tickets > 0 && !closed
 
   return (
     <section className="ws-paper">
       <small>{t('headline')}</small>
       <h2>{state.front && tx(state.front)}</h2>
       <div className="ws-secret">
-        <div className="ws-row">
-          <p><b>{t('secretNews')}</b><small>{t(!moreNews ? 'allNews' : tickets === 0 ? 'noTickets' : 'openHint')}</small></p>
-          {moreNews && tickets > 0 && (
-            <button type="button" className="ws-btn ws-btn-main ws-btn-small ws-ticket" onClick={open} disabled={busy || closed}>
-              {t('useTicket')}<small className="ws-num">{t('ticketsLeft')} {tickets}</small>
-            </button>
-          )}
-        </div>
+        {asking && canOpen ? (
+          <div className="ws-row" role="group" aria-label={t('confirmTicket')}>
+            <p><b>{t('confirmTicket')}</b><small className="ws-num">{t('ticketsLeft')} {tickets}{t('ticketUnit')}</small></p>
+            <div className="ws-confirm">
+              <button type="button" className="ws-btn ws-btn-small" onClick={() => setAsking(false)} disabled={busy}>{t('cancel')}</button>
+              <button type="button" className="ws-btn ws-btn-main ws-btn-small" onClick={open} disabled={busy}>{t('confirmYes')}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="ws-row">
+            <p><b>{t('secretNews')}</b><small>{t(!moreNews ? 'allNews' : tickets === 0 ? 'noTickets' : 'openHint')}</small></p>
+            {moreNews && tickets > 0 && <button type="button" className="ws-btn ws-btn-main ws-btn-small" onClick={() => setAsking(true)} disabled={closed}>{t('useTicket')}</button>}
+          </div>
+        )}
         {news.length > 0 && (
           <ul className="ws-news">
             {[...news].reverse().map(c => <Card key={c.tag.en} card={c} offset={offset} />)}
@@ -286,7 +295,7 @@ function Result({ state }: { state: PlayerState }) {
   return (
     <>
       <section className="ws-card ws-center">
-        <h2>{FIRST_YEAR + year}{t('yearResult')}</h2>
+        <h2>{state.start + year}{t('yearResult')}</h2>
         {r ? (
           <>
             <p className={`ws-huge ws-num ${tone(r.after - r.before)}`}>{pct((r.after / r.before - 1) * 100)}</p>

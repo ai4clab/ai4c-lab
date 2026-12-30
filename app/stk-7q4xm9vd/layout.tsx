@@ -11,7 +11,7 @@ import './workshop.css'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: { absolute: '2010 투자왕 | Workshop game' },
+  title: { absolute: '타임머신 투자왕 | Workshop game' },
   description: 'Workshop game',
   robots: { index: false, follow: false },
 }

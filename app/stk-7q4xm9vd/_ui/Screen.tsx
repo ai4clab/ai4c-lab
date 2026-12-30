@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { BASE_PATH, FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminPlayer, type AdminState } from '../_lib/rules'
+import { BASE_PATH, SEED_MONEY, type AdminPlayer, type AdminState } from '../_lib/rules'
 import { clock, pct, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
@@ -41,12 +41,12 @@ export default function Screen() {
   )
 }
 
-function Head({ year, ko, en }: { year: number; ko: string; en: string }) {
+function Head({ state, year, ko, en }: { state: AdminState; year: number; ko: string; en: string }) {
   return (
     <header className="ws-screen-head">
-      <b className="ws-num">{FIRST_YEAR + year}</b>
+      <b className="ws-num">{state.start + year}</b>
       <h1>{ko}<small>{en}</small></h1>
-      <span className="ws-num">{year + 1} / {YEAR_COUNT}</span>
+      <span className="ws-num">{year + 1} / {state.rounds}</span>
     </header>
   )
 }
@@ -55,8 +55,8 @@ function Join({ state }: { state: AdminState }) {
   return (
     <div className="ws-join">
       <div>
-        <p className="ws-num ws-join-years">2010 → 2021</p>
-        <h1>2010 투자왕<small>Back to 2010</small></h1>
+        <p className="ws-num ws-join-years">{state.start} → {state.start + state.rounds - 1}</p>
+        <h1>타임머신 투자왕<small>Time Machine Investor</small></h1>
         <p>QR을 찍고 이름을 입력해 입장하세요.<small>Scan the code and enter your name to join.</small></p>
         <p className="ws-url">ai4c.hanyang.ac.kr{BASE_PATH}</p>
         <ul className="ws-tags">{[...state.players].map(p => <li key={p.id} className="is-on">{p.name}</li>)}</ul>
@@ -72,7 +72,7 @@ function Join({ state }: { state: AdminState }) {
 function Investing({ state, left }: { state: AdminState; left: number | null }) {
   return (
     <>
-      <Head year={state.year} ko="투자 진행 중" en="Place your investments" />
+      <Head state={state} year={state.year} ko="투자 진행 중" en="Place your investments" />
       <div className="ws-invest">
         {left !== null && <p className={`ws-num ws-count${left <= 30 ? ' is-low' : ''}`}>{clock(left)}</p>}
         <section className="ws-front">
@@ -92,10 +92,10 @@ function Investing({ state, left }: { state: AdminState; left: number | null }) 
 }
 
 function Between({ state }: { state: AdminState }) {
-  const last = state.year === YEAR_COUNT - 1
+  const last = state.year === state.rounds - 1
   return (
     <div className="ws-between">
-      <b className="ws-num">{last ? '2021' : FIRST_YEAR + state.year + 1}</b>
+      <b className="ws-num">{state.start + state.year + (last ? 0 : 1)}</b>
       <h1>{last ? '최종 결과 발표만 남았습니다' : '다음 해를 준비하세요'}<small>{last ? 'Only the final results remain' : 'Get ready for the next year'}</small></h1>
     </div>
   )
@@ -110,7 +110,7 @@ function Stocks({ state, year }: { state: AdminState; year: number }) {
   const zero = (down / (up + down || 1)) * 100
   return (
     <>
-      <Head year={year} ko="종목별 주가 변동" en="Stock moves this year" />
+      <Head state={state} year={year} ko="종목별 주가 변동" en="Stock moves this year" />
       <ul className="ws-bars">
         {rows.map((s, i) => {
           const v = s.returns[year]!
@@ -141,7 +141,7 @@ function Assets({ state, year }: { state: AdminState; year: number }) {
   const rankBefore = new Map([...rows].sort((x, y) => y.before - x.before).map((r, i) => [r.p.id, i]))
   return (
     <>
-      <Head year={year} ko="개인별 자산 변동" en="Player assets" />
+      <Head state={state} year={year} ko="개인별 자산 변동" en="Player assets" />
       <ol className="ws-assets">
         {rows.map((r, i) => {
           const moved = year > r.p.joinYear ? rankBefore.get(r.p.id)! - i : 0
@@ -169,7 +169,7 @@ function Podium({ state }: { state: AdminState }) {
   const rest = state.players.filter(p => p.rank > 3)
   return (
     <>
-      <header className="ws-screen-head"><b className="ws-num">2021</b><h1>최종 결과<small>Final results</small></h1><span /></header>
+      <header className="ws-screen-head"><b className="ws-num">{state.start + state.rounds - 1}</b><h1>최종 결과<small>Final results</small></h1><span /></header>
       <ol className="ws-podium">
         {top.map(p => (
           <li key={p.id} data-rank={p.rank}>
