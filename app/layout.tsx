@@ -13,6 +13,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './globals.css'
 import Nav from '@/components/Nav'
 import Analytics from '@/components/Analytics'
+import SiteChrome from '@/components/SiteChrome'
 
 const MAP_URL = `https://map.naver.com/p/search/${encodeURIComponent('한양대학교 과학기술관')}`
 
@@ -55,39 +56,43 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <body>
-        <Analytics />
-        <Nav />
+        <SiteChrome>
+          <Analytics />
+          <Nav />
+        </SiteChrome>
         <main>{children}</main>
-        <footer className="border-t border-border mt-24 py-10 px-8">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-start gap-6">
-            <div className="flex items-center gap-4">
-              <Image src="/src/footer-logo.png" alt="AI4C Lab logo" width={120} height={56} className="shrink-0" unoptimized />
-              <div>
-                <span className="font-display text-xl text-accent">AI4C Lab</span>
-                <p className="text-muted text-sm mt-1 font-sans">한양대학교 건축공학부 건설인공지능연구실</p>
+        <SiteChrome>
+          <footer className="border-t border-border mt-24 py-10 px-8">
+            <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-start gap-6">
+              <div className="flex items-center gap-4">
+                <Image src="/src/footer-logo.png" alt="AI4C Lab logo" width={120} height={56} className="shrink-0" unoptimized />
+                <div>
+                  <span className="font-display text-xl text-accent">AI4C Lab</span>
+                  <p className="text-muted text-sm mt-1 font-sans">한양대학교 건축공학부 건설인공지능연구실</p>
+                </div>
               </div>
+              <address className="not-italic text-muted text-sm font-sans space-y-1.5 md:text-right">
+                <p>
+                  <span className="sr-only">주소: </span>
+                  서울특별시 성동구 왕십리로 222{' '}
+                  <span className="whitespace-nowrap">한양대학교 과학기술관 608-2</span>{' '}
+                  <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap underline underline-offset-2 hover:text-accent">
+                    지도 보기<span className="sr-only"> (새 창)</span> ↗
+                  </a>
+                </p>
+                <p>
+                  TEL{' '}
+                  <a href="tel:+82222200327" className="hover:text-accent">02-2220-0327</a>
+                </p>
+                <p className="pt-2 text-xs">
+                  © {new Date().getFullYear()} AI4C Lab. All rights reserved.
+                  <span className="mx-2" aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">이메일 무단수집거부</span>
+                </p>
+              </address>
             </div>
-            <address className="not-italic text-muted text-sm font-sans space-y-1.5 md:text-right">
-              <p>
-                <span className="sr-only">주소: </span>
-                서울특별시 성동구 왕십리로 222{' '}
-                <span className="whitespace-nowrap">한양대학교 과학기술관 608-2</span>{' '}
-                <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap underline underline-offset-2 hover:text-accent">
-                  지도 보기<span className="sr-only"> (새 창)</span> ↗
-                </a>
-              </p>
-              <p>
-                TEL{' '}
-                <a href="tel:+82222200327" className="hover:text-accent">02-2220-0327</a>
-              </p>
-              <p className="pt-2 text-xs">
-                © {new Date().getFullYear()} AI4C Lab. All rights reserved.
-                <span className="mx-2" aria-hidden="true">·</span>
-                <span className="whitespace-nowrap">이메일 무단수집거부</span>
-              </p>
-            </address>
-          </div>
-        </footer>
+          </footer>
+        </SiteChrome>
       </body>
     </html>
   )

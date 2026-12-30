@@ -5,3 +5,5 @@ node_modules/
 *.log
 .DS_Store
 *.tsbuildinfo
+# Workshop game answers (this repository is public)
+scenario.plain.json
