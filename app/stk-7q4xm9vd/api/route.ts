@@ -2,9 +2,9 @@ import { randomUUID } from 'crypto'
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
 import { ADMIN_COOKIE, PLAYER_COOKIE, adminToken, gameEnabled, isAdminToken, pinMatches } from '../_lib/auth'
-import { pricesOf, simulate, type Simulated } from '../_lib/engine'
+import { listedIds, simulate, type Simulated } from '../_lib/engine'
 import {
-  BASE_PATH, MAX_PLAYERS, NAME_MAX, READ_SECONDS, ROUND_SECONDS, YEAR_COUNT, checkAlloc,
+  BASE_PATH, MAX_PLAYERS, NAME_MAX, READ_SECONDS, ROUND_SECONDS, TICKETS_DEFAULT, TICKETS_MAX, YEAR_COUNT, checkAlloc,
   type AdminPlayer, type AdminState, type Alloc, type Lang, type Phase, type PlayerState, type PublicState, type RankRow, type Scene,
 } from '../_lib/rules'
 import { ScenarioLocked, scenario } from '../_lib/scenario'
@@ -17,9 +17,12 @@ type Game = {
   /** Ranking visible on the players' phones. */
   ranking: boolean
   roundSeconds: number
+  /** News tickets per player for the whole game. */
+  tickets: number
   screen: { scene: Scene; year: number }
 }
-type Opened = { cards: number[]; at: number }
+/** One news card and when its ticket was used. */
+type Opened = { card: number; at: number }
 /** token is null after the host allows the player to come back on another phone. */
 type Player = { name: string; token: string | null; joinYear: number; joinedAt: number }
 
@@ -40,7 +43,7 @@ const TIMER_MAX = 60 * 60 * 1000
 
 const newGame = (): Game => ({
   id: randomUUID().slice(0, 8), phase: 'lobby', year: 0, deadline: null, ranking: false,
-  roundSeconds: ROUND_SECONDS, screen: { scene: 'main', year: 0 },
+  roundSeconds: ROUND_SECONDS, tickets: TICKETS_DEFAULT, screen: { scene: 'main', year: 0 },
 })
 const nameKey = (name: string) => name.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status })
@@ -55,7 +58,7 @@ async function load() {
   const game: Game = JSON.parse(gameRaw)
   const players: Record<string, Player> = {}
   const allocs: Record<string, Record<number, Alloc>> = {}
-  const news: Record<string, Record<number, Opened>> = {}
+  const news: Record<string, Record<number, Opened[]>> = {}
   const seen: Record<string, number> = {}
   for (const [field, value] of Object.entries(all)) {
     const [kind, id, year] = field.split(':')
@@ -122,30 +125,41 @@ function adminState(data: Data): AdminState {
       alloc: investing ? submitted ?? null : applied?.alloc ?? null,
       auto: !investing && !!applied?.auto,
       accessReleased: data.players[r.id].token === null,
+      ticketsLeft: ticketsLeft(data, r.id),
     }
   })
-  return { ...pub, players, rankingShown: data.game.ranking, roundSeconds: data.game.roundSeconds, screen: data.game.screen }
+  return { ...pub, players, rankingShown: data.game.ranking, roundSeconds: data.game.roundSeconds, tickets: data.game.tickets, screen: data.game.screen }
 }
 
-/** One card each. Neighbours in joining order hold different cards, and every card is held by someone from 5 players up. */
-function dealCard(data: Data, id: string): number {
+const openedNow = (data: Data, id: string) => data.news[id]?.[data.game.year] ?? []
+
+function ticketsLeft(data: Data, id: string) {
+  const used = Object.values(data.news[id] ?? {}).reduce((n, opened) => n + opened.length, 0)
+  return Math.max(0, data.game.tickets - used)
+}
+
+/** A card this player has not seen: the one the fewest others hold this year, so that there is something to trade. */
+function pickCard(data: Data, id: string): number | null {
+  const count = scenario().years[data.game.year].cards.length
+  const mine = openedNow(data, id).map(o => o.card)
+  const holders = Array<number>(count).fill(0)
+  for (const other of Object.keys(data.players)) for (const o of openedNow(data, other)) holders[o.card]++
+  // Ties start at a different card for each player, because several may open at the same moment.
   const order = Object.entries(data.players).sort(([, a], [, b]) => a.joinedAt - b.joinedAt).map(([pid]) => pid)
-  return (order.indexOf(id) + data.game.year) % scenario().years[data.game.year].cards.length
+  const start = order.indexOf(id) + data.game.year
+  const free = Array.from({ length: count }, (_, k) => (start + k) % count).filter(c => !mine.includes(c))
+  return free.length ? free.reduce((best, c) => (holders[c] < holders[best] ? c : best)) : null
 }
 
 function openedNews(data: Data, id: string): PlayerState['me']['news'] {
-  const o = data.news[id]?.[data.game.year]
-  if (!o || data.game.phase === 'lobby') return null
-  const until = { ko: o.at + READ_SECONDS.ko * 1000, en: o.at + READ_SECONDS.en * 1000 }
-  // Both languages are sent while they last, so switching the language switches the news too.
-  const readable = (['ko', 'en'] as Lang[]).filter(l => Date.now() < until[l])
-  return {
-    until,
-    cards: o.cards.map(c => {
-      const { icon, tag, text } = scenario().years[data.game.year].cards[c]
-      return { icon, tag, text: Object.fromEntries(readable.map(l => [l, text[l]])) }
-    }),
-  }
+  if (data.game.phase === 'lobby') return []
+  return openedNow(data, id).map(({ card, at }) => {
+    const { icon, tag, text } = scenario().years[data.game.year].cards[card]
+    const until = { ko: at + READ_SECONDS.ko * 1000, en: at + READ_SECONDS.en * 1000 }
+    // Both languages are sent while they last, so switching the language switches the news too.
+    const readable = (['ko', 'en'] as Lang[]).filter(l => Date.now() < until[l])
+    return { icon, tag, until, text: Object.fromEntries(readable.map(l => [l, text[l]])) }
+  })
 }
 
 function playerState(data: Data, id: string): PlayerState {
@@ -159,6 +173,8 @@ function playerState(data: Data, id: string): PlayerState {
       id, name: p.name, asset: sim.asset, joinYear: p.joinYear, history: sim.history,
       submitted: !!submitted,
       news: openedNews(data, id),
+      tickets: ticketsLeft(data, id),
+      moreNews: openedNow(data, id).length < scenario().years[data.game.year].cards.length,
       draft: submitted ?? sim.carried,
       lastResult: sim.applied[finished - 1] ?? null,
     },
@@ -215,7 +231,7 @@ export async function POST(req: NextRequest) {
       case 'login': return login(req, String(body.pin ?? ''))
       case 'join': return join(String(body.name ?? ''))
       case 'submit': return submit(body)
-      case 'open': return openCards(body)
+      case 'open': return openNews(body)
       default: return isAdmin() ? adminAction(body) : fail('auth', 401)
     }
   })
@@ -287,20 +303,23 @@ async function playerChange(body: { year?: unknown; gameId?: unknown }, make: (d
 function submit(body: { year?: unknown; gameId?: unknown; alloc?: unknown }) {
   if (!body.alloc || typeof body.alloc !== 'object' || Array.isArray(body.alloc)) return fail('invalid')
   const alloc = body.alloc as Alloc
-  return playerChange(body, ({ game, players, allocs }, id) => {
-    const { asset } = simulate(players[id].joinYear, allocs[id] ?? {}, game.year)
-    const broken = checkAlloc(alloc, pricesOf(game.year), asset)
+  return playerChange(body, ({ game }, id) => {
+    const broken = checkAlloc(alloc, listedIds(game.year))
     if (broken) return fail(broken)
     return { [F.alloc(id, game.year)]: JSON.stringify(Object.fromEntries(Object.entries(alloc).filter(([, v]) => v > 0))) }
   })
 }
 
-function openCards(body: { year?: unknown; gameId?: unknown }) {
+/** Uses one ticket for one news card. `opened` is how many cards the phone already shows this year. */
+function openNews(body: { year?: unknown; gameId?: unknown; opened?: unknown }) {
   return playerChange(body, (data, id) => {
-    // Only the first opening counts, so reloading the page does not restart the clock.
-    if (data.news[id]?.[data.game.year]) return {}
-    const opened: Opened = { cards: [dealCard(data, id)], at: Date.now() }
-    return { [F.news(id, data.game.year)]: JSON.stringify(opened) }
+    const mine = openedNow(data, id)
+    // A double tap or a repeat after a lost answer must not cost a second ticket.
+    if (body.opened !== mine.length) return {}
+    if (ticketsLeft(data, id) === 0) return fail('tickets', 409)
+    const card = pickCard(data, id)
+    if (card === null) return fail('tickets', 409)
+    return { [F.news(id, data.game.year)]: JSON.stringify([...mine, { card, at: Date.now() }]) }
   })
 }
 
@@ -322,7 +341,11 @@ async function adminAction(body: Record<string, unknown>) {
   switch (body.action) {
     case 'next': {
       if (stale) return fail('stale', 409)
-      if (game.phase === 'lobby') return done(invest(0))
+      if (game.phase === 'lobby') {
+        const tickets = body.tickets ?? game.tickets
+        if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 0 || tickets > TICKETS_MAX) return fail('invalid')
+        return done({ ...invest(0), tickets })
+      }
       if (game.phase === 'invest') {
         return done({ ...game, phase: 'result', deadline: null, ranking: false, screen: { scene: 'stocks', year: game.year } })
       }
@@ -374,7 +397,7 @@ async function adminAction(body: Record<string, unknown>) {
       return done(game, {}, [F.name(players[id].name), ...fields.filter(f => !f.startsWith('n:') && f.split(':')[1] === id)])
     }
     case 'reset': {
-      const next = { ...newGame(), roundSeconds: game.roundSeconds }
+      const next = { ...newGame(), roundSeconds: game.roundSeconds, tickets: game.tickets }
       const keep = body.keepPlayers === true
       const set: Record<string, string> = {}
       if (keep) for (const [id, p] of Object.entries(players)) set[F.player(id)] = JSON.stringify({ ...p, joinYear: 0 })

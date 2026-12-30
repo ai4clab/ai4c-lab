@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
-import { FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminPlayer, type AdminState } from '../_lib/rules'
-import { clock, pct, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
+import { BASE_PATH, FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminPlayer, type AdminState } from '../_lib/rules'
+import { clock, pct, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
 import { QR_PATH, QR_SIZE } from './qr'
@@ -58,7 +58,7 @@ function Join({ state }: { state: AdminState }) {
         <p className="ws-num ws-join-years">2010 → 2021</p>
         <h1>2010 투자왕<small>Back to 2010</small></h1>
         <p>QR을 찍고 이름을 입력해 입장하세요.<small>Scan the code and enter your name to join.</small></p>
-        <p className="ws-url">ai4c.hanyang.ac.kr/w1n73r-w0rk5hop</p>
+        <p className="ws-url">ai4c.hanyang.ac.kr{BASE_PATH}</p>
         <ul className="ws-tags">{[...state.players].map(p => <li key={p.id} className="is-on">{p.name}</li>)}</ul>
       </div>
       <svg viewBox={`-4 -4 ${QR_SIZE + 8} ${QR_SIZE + 8}`} role="img" aria-label="QR code" shapeRendering="crispEdges">
@@ -82,7 +82,7 @@ function Investing({ state, left }: { state: AdminState; left: number | null }) 
         </section>
       </div>
       <footer>
-        <p>비밀 뉴스는 각자 1장뿐! 서로 정보를 교환하세요. <small>Only 1 secret news card each. Trade what you know!</small></p>
+        <p>비밀 뉴스는 보기권으로 볼 수 있어요. 서로 정보를 교환하세요! <small>Use a ticket to see secret news. Trade what you know!</small></p>
         <ul className="ws-tags">
           {[...state.players].sort((a, b) => a.name.localeCompare(b.name)).map(p => <li key={p.id} className={p.submitted ? 'is-on' : ''}>{p.submitted ? '✓ ' : ''}{p.name}</li>)}
         </ul>
@@ -117,7 +117,7 @@ function Stocks({ state, year }: { state: AdminState; year: number }) {
           const w = (len(v) / (up + down || 1)) * 100
           return (
             <li key={s.id} style={{ animationDelay: `${(rows.length - 1 - i) * 0.12}s` }}>
-              <span>{s.name.ko} <small>{s.name.en} · {s.prices[year + 1] != null && won(s.prices[year + 1]!)}{state.phase === 'final' && s.realName ? ` = ${s.realName.ko}` : ''}</small></span>
+              <span>{s.name.ko} <small>{s.name.en} · {s.prices[year + 1] != null && priceText(s.prices[year + 1]!, s.region)}{state.phase === 'final' && s.realName ? ` = ${s.realName.ko}` : ''}</small></span>
               <div><i className={v < 0 ? 'is-down' : ''} style={{ width: `${w}%`, left: `${v < 0 ? zero - w : zero}%` }} /></div>
               <b className="ws-num"><Change value={v} /></b>
             </li>

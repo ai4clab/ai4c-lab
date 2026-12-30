@@ -3,10 +3,10 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
-  BASE_PATH, FIRST_YEAR, MIN_INVESTED, SEED_MONEY, SHARE_DIGITS, checkAlloc, investedTotal, overLimit,
-  type Alloc, type PlayerState, type Prices,
+  BASE_PATH, FIRST_YEAR, MAX_PER_STOCK, MIN_INVESTED, SEED_MONEY, checkAlloc, investedTotal,
+  type Alloc, type NewsCard, type PlayerState,
 } from '../_lib/rules'
-import { clock, errorCode, pct, post, share, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
+import { clock, errorCode, pct, post, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang, type Key } from './i18n'
 import { Change, LangToggle, StockName } from './parts'
 
@@ -108,19 +108,31 @@ function Ranking({ state }: { state: PlayerState }) {
 
 type InvestProps = { state: PlayerState; left: number | null; offset: number; accept: (s: PlayerState) => void }
 
+function Card({ card, offset }: { card: NewsCard; offset: number }) {
+  const { t, tx, lang } = useLang()
+  const left = useCountdown(card.until[lang], offset)
+  const text = left ? card.text[lang] : undefined
+  if (!text) return <li className="is-seen"><span className="ws-news-icon" aria-hidden="true">{card.icon}</span><span><b>{tx(card.tag)}</b> <small>{t('newsGone')}</small></span></li>
+  return (
+    <li>
+      <span className="ws-news-icon" aria-hidden="true">{card.icon}</span>
+      <b>{text}</b>
+      <span className="ws-num ws-read-left">{lang === 'ko' ? `${left}${t('newsLeft')}` : `${left} ${t('newsLeft')}`}</span>
+    </li>
+  )
+}
+
 function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { closed: boolean }) {
-  const { t, tx, lang, err } = useLang()
+  const { t, tx, err } = useLang()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const news = state.me.news
-  const left = useCountdown(news?.until[lang], offset)
-  const readable = !!news && !!left && news.cards.some(c => c.text[lang])
+  const { news, tickets, moreNews } = state.me
 
   const open = async () => {
     setBusy(true)
     setError('')
     try {
-      accept(await post<PlayerState>({ action: 'open', gameId: state.gameId, year: state.year }))
+      accept(await post<PlayerState>({ action: 'open', gameId: state.gameId, year: state.year, opened: news.length }))
     } catch (e) {
       setError(err(errorCode(e)))
     }
@@ -132,33 +144,17 @@ function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { c
       <small>{t('headline')}</small>
       <h2>{state.front && tx(state.front)}</h2>
       <div className="ws-secret">
-        {!news && (
-          <div className="ws-row">
-            <p><b>{t('secretNews')}</b><small>{t('openHint')}</small></p>
-            <button type="button" className="ws-btn ws-btn-main ws-btn-small" onClick={open} disabled={busy || closed}>{t('openNews')}</button>
-          </div>
-        )}
-        {news && (
-          <div className="ws-row">
-            <b>{t('secretNews')}</b>
-            {readable
-              ? <span className="ws-num ws-read-left">{lang === 'ko' ? `${left}${t('newsLeft')}` : `${left} ${t('newsLeft')}`}</span>
-              : <small>{t('newsGone')}</small>}
-          </div>
-        )}
-        {news && readable && (
+        <div className="ws-row">
+          <p><b>{t('secretNews')}</b><small>{t(!moreNews ? 'allNews' : tickets === 0 ? 'noTickets' : 'openHint')}</small></p>
+          {moreNews && tickets > 0 && (
+            <button type="button" className="ws-btn ws-btn-main ws-btn-small ws-ticket" onClick={open} disabled={busy || closed}>
+              {t('useTicket')}<small className="ws-num">{t('ticketsLeft')} {tickets}</small>
+            </button>
+          )}
+        </div>
+        {news.length > 0 && (
           <ul className="ws-news">
-            {news.cards.map(c => (
-              <li key={c.tag.en}>
-                <span className="ws-news-icon" aria-hidden="true">{c.icon}</span>
-                <b>{c.text[lang]}</b>
-              </li>
-            ))}
-          </ul>
-        )}
-        {news && !readable && (
-          <ul className="ws-keywords">
-            {news.cards.map(c => <li key={c.tag.en}>{c.icon} <b>{tx(c.tag)}</b> <small>{lang === 'ko' ? c.tag.en : c.tag.ko}</small></li>)}
+            {[...news].reverse().map(c => <Card key={c.tag.en} card={c} offset={offset} />)}
           </ul>
         )}
         {error && <p className="ws-error" role="alert">{error}</p>}
@@ -166,8 +162,6 @@ function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { c
     </section>
   )
 }
-
-const signedCash = (n: number) => (n < 0 ? `−${won(-n)}` : won(n))
 
 const sameAlloc = (a: Alloc, b: Alloc) =>
   Array.from(new Set([...Object.keys(a), ...Object.keys(b)])).every(k => (a[k] ?? 0) === (b[k] ?? 0))
@@ -197,15 +191,16 @@ function Invest({ state, left, offset, accept }: InvestProps) {
   const [error, setError] = useState('')
   const closed = left === 0
   const keyboard = useKeyboardHeight()
-  const prices: Prices = Object.fromEntries(stocks.filter(s => s.listed).map(s => [s.id, s.prices[s.prices.length - 1]!]))
-  const total = investedTotal(alloc, prices)
-  const problem = checkAlloc(alloc, prices, me.asset)
-  const missing = Math.ceil((me.asset * MIN_INVESTED) / 100 - total)
+  const total = investedTotal(alloc)
+  const problem = checkAlloc(alloc, stocks.filter(s => s.listed).map(s => s.id))
   const saved = me.submitted && sameAlloc(alloc, me.draft)
 
-  const set = (id: string, text: string) => {
+  const set = (id: string, value: number) => {
     setError('')
-    setAlloc(a => ({ ...a, [id]: Number(text.replace(/\D/g, '').slice(0, SHARE_DIGITS)) }))
+    setAlloc(a => {
+      const room = 100 - (investedTotal(a) - (a[id] ?? 0))
+      return { ...a, [id]: Math.max(0, Math.min(MAX_PER_STOCK, room, Math.round(value) || 0)) }
+    })
   }
 
   const submit = async () => {
@@ -224,32 +219,37 @@ function Invest({ state, left, offset, accept }: InvestProps) {
       <News state={state} offset={offset} accept={accept} closed={closed} />
       <section className="ws-card">
         <div className="ws-row">
-          <h2>{t('portfolio')} <small className="ws-dim">$1 = ₩1,000</small></h2>
+          <h2>{t('portfolio')}</h2>
           <button type="button" className="ws-link" onClick={() => setAlloc({})} disabled={closed}>{t('clear')}</button>
         </div>
         <ul className="ws-stocks">
           {stocks.map(s => {
-            const n = alloc[s.id] ?? 0
-            const value = n * (prices[s.id] ?? 0)
+            const v = alloc[s.id] ?? 0
+            const price = s.prices[s.prices.length - 1]
             const last = s.returns[s.returns.length - 1]
+            const name = s.name.en
             return (
-              <li key={s.id} className={n > 0 ? (overLimit(value, me.asset) ? 'is-over' : 'is-on') : ''}>
+              <li key={s.id} className={v > MAX_PER_STOCK ? 'is-over' : v > 0 ? 'is-on' : ''}>
                 <span className="ws-stock-name">
                   <b>{tx(s.name)}</b>
-                  <small className="ws-num">{n > 0 ? share(value, me.asset) : tx(s.sector)}</small>
+                  <small className="ws-num">{v > 0 ? won((me.asset * v) / 100) : tx(s.sector)}</small>
                 </span>
                 {s.listed ? (
                   <>
                     <span className="ws-price ws-num">
-                      {won(prices[s.id])}
+                      {price !== null && priceText(price, s.region)}
                       {last != null && <small className={tone(last)}>{pct(last)}</small>}
                     </span>
-                    <label className="ws-shares">
-                      <input
-                        inputMode="numeric" autoComplete="off" aria-label={`${s.name.en} shares`} placeholder="0" value={n || ''} disabled={closed}
-                        onFocus={e => e.target.select()} onChange={e => set(s.id, e.target.value)}
-                      />{t('shares')}
-                    </label>
+                    <div className="ws-stepper">
+                      <button type="button" aria-label={`${name} −5%`} disabled={closed || v === 0} onClick={() => set(s.id, Math.ceil(v / 5) * 5 - 5)}>−</button>
+                      <label>
+                        <input
+                          inputMode="numeric" autoComplete="off" aria-label={`${name} %`} value={v} disabled={closed}
+                          onFocus={e => e.target.select()} onChange={e => set(s.id, Number(e.target.value.replace(/\D/g, '')))}
+                        />%
+                      </label>
+                      <button type="button" aria-label={`${name} +5%`} disabled={closed || v >= MAX_PER_STOCK || total >= 100} onClick={() => set(s.id, Math.floor(v / 5) * 5 + 5)}>+</button>
+                    </div>
                   </>
                 ) : <span className="ws-unlisted">{t('notListed')}</span>}
               </li>
@@ -259,15 +259,14 @@ function Invest({ state, left, offset, accept }: InvestProps) {
       </section>
       <footer className="ws-dock" style={{ bottom: keyboard }}>
         <div className="ws-gauge" aria-hidden="true">
-          <i style={{ width: `${Math.min(100, (total / me.asset) * 100)}%` }} className={missing <= 0 && total <= me.asset ? 'is-ok' : ''} />
+          <i style={{ width: `${Math.min(100, total)}%` }} className={total >= MIN_INVESTED ? 'is-ok' : ''} />
           <b style={{ left: `${MIN_INVESTED}%` }} />
         </div>
         <div className="ws-row">
           <div>
-            <p className="ws-num ws-dock-sum">{t('invested')} <b>{share(total, me.asset)}</b></p>
-            <p className="ws-num ws-dock-cash">{t('cash')} {signedCash(me.asset - total)}</p>
+            <p className="ws-num ws-dock-sum">{t('invested')} <b>{total}%</b> · {t('cash')} {100 - total}%</p>
             <p className={`ws-dock-note${error || (problem && !closed) ? ' is-bad' : ''}`} role="status">
-              {error || (closed ? t('timeUpNote') : problem === 'min' ? `${won(missing)} ${t('moreBy')}` : problem ? t(RULE_TEXT[problem]) : saved ? t('submittedNote') : t('ready'))}
+              {error || (closed ? t('timeUpNote') : problem ? t(RULE_TEXT[problem]) : saved ? t('submittedNote') : t('ready'))}
             </p>
           </div>
           <button type="button" className={`ws-btn ws-btn-small ${saved ? 'ws-btn-done' : 'ws-btn-main'}`} disabled={busy || closed || !!problem || saved} onClick={submit}>
@@ -300,14 +299,14 @@ function Result({ state }: { state: PlayerState }) {
       {r && (
         <section className="ws-card">
           <table className="ws-table">
-            <thead><tr><th>{t('stock')}</th><th>{t('count')}</th><th>{t('change')}</th><th>{t('profit')}</th></tr></thead>
+            <thead><tr><th>{t('stock')}</th><th>{t('weight')}</th><th>{t('change')}</th><th>{t('profit')}</th></tr></thead>
             <tbody>
               {held.map(s => {
                 const ret = s.returns[year] ?? 0
-                const profit = r.alloc[s.id] * (s.prices[year + 1]! - s.prices[year]!)
+                const profit = (r.before * r.alloc[s.id] * ret) / 100 / 100
                 return (
                   <tr key={s.id}>
-                    <td>{tx(s.name)}</td><td>{r.alloc[s.id].toLocaleString('en-US')}</td><td className={tone(ret)}>{pct(ret)}</td>
+                    <td>{tx(s.name)}</td><td>{r.alloc[s.id]}%</td><td className={tone(ret)}>{pct(ret)}</td>
                     <td className={tone(profit)}>{signedWon(profit)}</td>
                   </tr>
                 )

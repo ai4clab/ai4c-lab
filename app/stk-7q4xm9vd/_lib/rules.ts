@@ -1,30 +1,29 @@
 // Rules and types shared by the server and the browser. Nothing secret here.
 
-export const BASE_PATH = '/w1n73r-w0rk5hop'
+export const BASE_PATH = '/stk-7q4xm9vd'
 export const SEED_MONEY = 100_000_000
-/** Fixed for the whole game: real dollar prices keep their digits and sums stay easy. */
-export const WON_PER_DOLLAR = 1000
 /** Each year at least this share of total assets must be invested. */
 export const MIN_INVESTED = 80
-/** One stock must stay below this share of total assets. */
-export const STOCK_LIMIT = 50
-/** Longest number of shares that can be typed. */
-export const SHARE_DIGITS = 7
+/** "50% or more in one stock" is not allowed, so with whole percents the cap is 49. */
+export const MAX_PER_STOCK = 49
 export const FIRST_YEAR = 2010
 export const YEAR_COUNT = 12
 export const NAME_MAX = 16
 export const MAX_PLAYERS = 30
+/** News tickets per player for the whole game. The host sets the number before the start. */
+export const TICKETS_DEFAULT = 5
+export const TICKETS_MAX = 60
 /** Seconds an opened news card stays readable in each language. English readers get twice as long. */
 export const READ_SECONDS = { ko: 10, en: 20 } as const
 /** Default length of a round in seconds. 0 = no timer. */
-export const ROUND_SECONDS = 180
+export const ROUND_SECONDS = 600
 
 export type Lang = 'ko' | 'en'
 export type Text = Record<Lang, string>
 export type Phase = 'lobby' | 'invest' | 'result' | 'final'
 /** What the big screen shows. 'main' follows the phase: join QR, countdown, or the final podium. */
 export type Scene = 'main' | 'stocks' | 'players'
-/** stock id -> number of shares. The rest is cash. */
+/** stock id -> whole percent of total assets. The rest is cash. */
 export type Alloc = Record<string, number>
 
 export type StockView = {
@@ -34,7 +33,7 @@ export type StockView = {
   region: 'KR' | 'US'
   /** Can be bought in the current year. */
   listed: boolean
-  /** Real price in won at the start and after each finished year. null = not listed yet. */
+  /** Real price at the start and after each finished year (won for KR, dollars for US). null = not listed yet. */
   prices: (number | null)[]
   /** % change of every finished year. */
   returns: (number | null)[]
@@ -66,6 +65,7 @@ export type NewsCard = {
   tag: Text
   /** Each language disappears when its reading time is over. */
   text: Partial<Text>
+  until: Record<Lang, number>
 }
 
 export type PlayerState = PublicState & {
@@ -77,8 +77,12 @@ export type PlayerState = PublicState & {
     /** Assets at the start and after each finished year. */
     history: number[]
     submitted: boolean
-    /** null = not opened yet this year. */
-    news: { cards: NewsCard[]; until: Record<Lang, number> } | null
+    /** Cards bought with tickets this year, oldest first. */
+    news: NewsCard[]
+    /** News tickets left for the rest of the game. */
+    tickets: number
+    /** False when this year's cards are all seen. */
+    moreNews: boolean
     /** Starting point for this year's editor: what was submitted, or last year's holdings after price moves. */
     draft: Alloc
     /** Last finished year, per stock. */
@@ -95,32 +99,28 @@ export type AdminPlayer = RankRow & {
   alloc: Alloc | null
   auto: boolean
   accessReleased: boolean
+  ticketsLeft: number
 }
 
 export type AdminState = PublicState & {
   players: AdminPlayer[]
   rankingShown: boolean
   roundSeconds: number
+  tickets: number
   screen: { scene: Scene; year: number }
 }
 
-/** stock id -> price of one share in won. Only stocks that can be bought. */
-export type Prices = Record<string, number>
-
-export const investedTotal = (a: Alloc, prices: Prices) =>
-  Object.entries(a).reduce((sum, [id, n]) => sum + n * (prices[id] ?? 0), 0)
-
-export const overLimit = (value: number, asset: number) => value * 100 >= asset * STOCK_LIMIT
-export const enoughInvested = (total: number, asset: number) => total * 100 >= asset * MIN_INVESTED
+export const investedTotal = (a: Alloc) => Object.values(a).reduce((s, v) => s + v, 0)
 
 export type RuleError = 'min' | 'max' | 'over' | 'invalid'
 
-export function checkAlloc(a: Alloc, prices: Prices, asset: number): RuleError | null {
-  for (const [id, n] of Object.entries(a)) {
-    if (!Object.prototype.hasOwnProperty.call(prices, id) || !Number.isSafeInteger(n) || n < 0) return 'invalid'
-    if (n > 0 && overLimit(n * prices[id], asset)) return 'max'
+export function checkAlloc(a: Alloc, allowed: string[]): RuleError | null {
+  for (const [id, v] of Object.entries(a)) {
+    if (!allowed.includes(id) || !Number.isInteger(v) || v < 0) return 'invalid'
+    if (v > MAX_PER_STOCK) return 'max'
   }
-  const total = investedTotal(a, prices)
-  if (total > asset) return 'over'
-  return enoughInvested(total, asset) ? null : 'min'
+  const total = investedTotal(a)
+  if (total > 100) return 'over'
+  if (total < MIN_INVESTED) return 'min'
+  return null
 }

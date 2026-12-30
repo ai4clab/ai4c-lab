@@ -78,8 +78,9 @@ export function useCountdown(target: number | null | undefined, offset: number) 
 }
 
 export const won = (n: number) => `₩${Math.round(n).toLocaleString('en-US')}`
-/** Share of `whole` in %, rounded down so that a broken rule never looks fulfilled. */
-export const share = (part: number, whole: number) => `${(Math.floor((part / whole) * 1000) / 10).toFixed(1)}%`
+/** Stock prices keep their own currency. */
+export const priceText = (n: number, region: 'KR' | 'US') =>
+  region === 'KR' ? won(n) : `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 /** % change since a stock could first be bought. */
 export function totalChange(prices: (number | null)[]) {
   const first = prices.find((p): p is number => p !== null)
