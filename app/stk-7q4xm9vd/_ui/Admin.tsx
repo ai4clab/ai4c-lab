@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { BASE_PATH, FIRST_YEAR, LAST_YEAR, SEED_MONEY, TICKETS_MAX, type AdminPlayer, type AdminState, type Scene } from '../_lib/rules'
+import { BASE_PATH, FIRST_YEAR, LAST_YEAR, SEED_MONEY, TEAMS_MAX, TICKETS_MAX, sideName, type AdminPlayer, type AdminState, type Person, type Scene } from '../_lib/rules'
 import { clock, errorCode, pct, post, signedWon, tone, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
@@ -25,9 +25,9 @@ function Tickets({ player, busy, act }: { player: AdminPlayer; busy: boolean; ac
   return (
     <div className="ws-give">
       <span>남은 보기권</span>
-      <button type="button" aria-label={`${player.name} 보기권 1장 빼기`} disabled={busy || player.ticketsLeft === 0} onClick={() => save(player.ticketsLeft - 1)}>−</button>
-      <input inputMode="numeric" autoComplete="off" aria-label={`${player.name} 남은 보기권`} value={typed ?? player.ticketsLeft} disabled={busy} onFocus={e => e.target.select()} onChange={e => setTyped(e.target.value.replace(/\D/g, '').slice(0, 2))} onKeyDown={e => { if (e.key === 'Enter' && count !== null) save(count) }} />
-      <button type="button" aria-label={`${player.name} 보기권 1장 더하기`} disabled={busy || player.ticketsLeft >= TICKETS_MAX} onClick={() => save(player.ticketsLeft + 1)}>+</button>
+      <button type="button" aria-label={`${sideName(player, 'ko')} 보기권 1장 빼기`} disabled={busy || player.ticketsLeft === 0} onClick={() => save(player.ticketsLeft - 1)}>−</button>
+      <input inputMode="numeric" autoComplete="off" aria-label={`${sideName(player, 'ko')} 남은 보기권`} value={typed ?? player.ticketsLeft} disabled={busy} onFocus={e => e.target.select()} onChange={e => setTyped(e.target.value.replace(/\D/g, '').slice(0, 2))} onKeyDown={e => { if (e.key === 'Enter' && count !== null) save(count) }} />
+      <button type="button" aria-label={`${sideName(player, 'ko')} 보기권 1장 더하기`} disabled={busy || player.ticketsLeft >= TICKETS_MAX} onClick={() => save(player.ticketsLeft + 1)}>+</button>
       {typed !== null && <button type="button" className="is-save" disabled={busy || count === null} onClick={() => save(count!)}>저장</button>}
     </div>
   )
@@ -59,6 +59,39 @@ function Round({ state, player }: { state: AdminState; player: AdminPlayer }) {
   )
 }
 
+/** Everyone who joined, with the team buttons. */
+function People({ state, busy, act, ask }: { state: AdminState; busy: boolean; act: Act; ask: (question: string, body: Record<string, unknown>) => void }) {
+  const { people, phase } = state
+  const used = people.map(p => p.team)
+  // One unused team more than needed, and at least three.
+  const teams = Array.from({ length: TEAMS_MAX }, (_, i) => i + 1).filter(n => (phase === 'lobby' ? n <= Math.max(3, Math.max(0, ...used) + 1) : used.includes(n)))
+  const assign = (p: Person, team: number) => {
+    const body = { action: 'team', id: p.id, team }
+    const alone = p.team === 0 || used.filter(n => n === p.team).length === 1
+    if (phase !== 'lobby' && alone) ask(`${p.name}님을 ${team}팀에 넣을까요? 지금까지 ${p.team ? `${p.team}팀` : '혼자'} 투자한 기록은 지워집니다.`, body)
+    else act(body)
+  }
+  return (
+    <ul className="ws-players">
+      {people.map(p => (
+        <li key={p.id}>
+          <div className="ws-row">
+            <span><i className={`ws-dot${p.online ? ' is-on' : ''}`} aria-hidden="true" /><b>{p.name}</b> <small className="ws-dim">{p.online ? '접속 중' : '화면 꺼짐'}</small></span>
+            <div className="ws-chips" role="group" aria-label={`${p.name} 팀`}>
+              {(phase === 'lobby' || p.team === 0) && <button type="button" aria-pressed={p.team === 0} disabled={busy} onClick={() => assign(p, 0)}>혼자</button>}
+              {teams.map(n => <button key={n} type="button" aria-pressed={p.team === n} disabled={busy} onClick={() => assign(p, n)}>{n}팀</button>)}
+            </div>
+          </div>
+          <div className="ws-chips">
+            <button type="button" disabled={busy || p.accessReleased} onClick={() => ask(`${p.name}님이 같은 이름으로 다른 폰에서 다시 들어올 수 있게 할까요? 기존 폰은 접속이 끊깁니다.`, { action: 'release', id: p.id })}>{p.accessReleased ? '재입장 대기 중' : '재입장 허용'}</button>
+            <button type="button" disabled={busy} onClick={() => ask(`${p.name}님을 내보낼까요?${p.team === 0 ? ' 투자 기록도 지워집니다.' : ' 팀에 남은 사람이 없으면 팀의 투자 기록도 지워집니다.'}`, { action: 'remove', id: p.id })}>내보내기</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function Admin() {
   const { t, tx, err } = useLang()
   const { state, error, offset, accept, refresh } = useGame<AdminState>('admin')
@@ -70,7 +103,7 @@ export default function Admin() {
   if (error === 'auth') return <div className="ws-landing"><LangToggle /><div className="ws-landing-body"><PinForm onDone={refresh} /></div></div>
   if (!state) return <p className="ws-loading">{error ? err(error) : t('loading')}</p>
 
-  const { phase, year, players, screen } = state
+  const { phase, year, players, people, screen } = state
   const end = state.start + state.rounds - 1
   const label = state.start + year
   const last = year === state.rounds - 1
@@ -93,9 +126,14 @@ export default function Admin() {
   const ask = (question: string, body: Record<string, unknown>) => { if (window.confirm(question)) act(body) }
 
   const next = () => {
-    if (phase === 'lobby') return ask(`${state.start}~${end}년, ${state.rounds}라운드로 시작할까요?\n\n뉴스 보기권\n${players.map(p => `${p.name} ${p.ticketsLeft}장`).join('\n')}`, { action: 'next' })
+    if (phase === 'lobby') {
+      const alone = players.filter(p => p.team === 0)
+      const lines = [...players].sort((a, b) => (a.team || 99) - (b.team || 99)).map(p => `${p.team ? `${sideName(p, 'ko')} (${p.members.join(', ')})` : `${p.name} 혼자`}: 보기권 ${p.ticketsLeft}장`)
+      const forgotten = alone.length > 0 && alone.length < players.length ? `\n\n※ 팀이 없는 사람: ${alone.map(p => p.name).join(', ')}` : ''
+      return ask(`${state.start}~${end}년, ${state.rounds}라운드로 시작할까요?\n\n${lines.join('\n')}${forgotten}`, { action: 'next' })
+    }
     if (phase === 'invest' && waiting.length > 0) {
-      return ask(`아직 제출하지 않은 사람: ${waiting.map(p => p.name).join(', ')}\n자동 투자로 처리하고 마감할까요?`, { action: 'next' })
+      return ask(`아직 제출하지 않은 팀: ${waiting.map(p => sideName(p, 'ko')).join(', ')}\n자동 투자로 처리하고 마감할까요?`, { action: 'next' })
     }
     act({ action: 'next' })
   }
@@ -120,7 +158,7 @@ export default function Admin() {
         <div className="ws-top-row">
           <div>
             <small>{{ lobby: '입장 대기 중', invest: '투자 진행 중', result: '결과 공개 중', final: '최종 결과' }[phase]}</small>
-            <strong className="ws-num">{phase === 'lobby' ? `${players.length}명 입장` : `${label} (${year + 1}/${state.rounds})`}</strong>
+            <strong className="ws-num">{phase === 'lobby' ? `${people.length}명 입장` : `${label} (${year + 1}/${state.rounds})`}</strong>
           </div>
           {phase === 'invest' && (
             <div className="ws-top-year">
@@ -160,7 +198,7 @@ export default function Admin() {
                   </span>
                 </div>
                 <div className="ws-field">
-                  <label htmlFor="ws-everyone">뉴스 보기권 모두 똑같이 <small className="ws-dim">0~{TICKETS_MAX}장, 한 명씩은 참가자 상태에서 조정</small></label>
+                  <label htmlFor="ws-everyone">뉴스 보기권 모두 똑같이 <small className="ws-dim">0~{TICKETS_MAX}장, 팀마다 다르게 줄 때는 팀 상태에서 조정</small></label>
                   <span className="ws-years">
                     <input id="ws-everyone" inputMode="numeric" autoComplete="off" value={ticketText} disabled={busy} onFocus={e => e.target.select()} onChange={e => setTyped(e.target.value.replace(/\D/g, '').slice(0, 2))} />
                     <button type="button" className="ws-btn ws-btn-small" disabled={busy || everyone === null} onClick={() => { setTyped(null); act({ action: 'tickets', count: everyone }) }}>모두 적용</button>
@@ -183,7 +221,7 @@ export default function Admin() {
             <div className="ws-chips">
               <button type="button" aria-pressed={screen.scene === 'main'} disabled={busy} onClick={() => show('main', year)}>{mainScene}</button>
               <button type="button" aria-pressed={screen.scene === 'stocks'} disabled={busy || finished === 0} onClick={() => show('stocks', screen.scene === 'main' ? finished - 1 : screen.year)}>종목 변동</button>
-              <button type="button" aria-pressed={screen.scene === 'players'} disabled={busy || finished === 0} onClick={() => show('players', screen.scene === 'main' ? finished - 1 : screen.year)}>개인별 자산</button>
+              <button type="button" aria-pressed={screen.scene === 'players'} disabled={busy || finished === 0} onClick={() => show('players', screen.scene === 'main' ? finished - 1 : screen.year)}>자산 변동</button>
             </div>
             {finished > 0 && (
               <>
@@ -216,38 +254,49 @@ export default function Admin() {
             <summary>되돌리기·초기화</summary>
             <div className="ws-stack">
               <button type="button" className="ws-btn" disabled={busy || phase === 'lobby'} onClick={() => ask('한 단계 이전으로 돌아갈까요? 제출 내역은 유지됩니다.', { action: 'back' })}>한 단계 이전으로</button>
-              <button type="button" className="ws-btn" disabled={busy} onClick={() => ask('참가자는 그대로 두고 처음부터 다시 시작할까요? 투자 기록은 모두 지워집니다. 연도와 보기권은 시작 전에 바꿀 수 있습니다.', { action: 'reset', keepPlayers: true })}>참가자 유지하고 새 게임</button>
+              <button type="button" className="ws-btn" disabled={busy} onClick={() => ask('참가자와 팀은 그대로 두고 처음부터 다시 시작할까요? 투자 기록은 모두 지워집니다. 연도와 보기권은 시작 전에 바꿀 수 있습니다.', { action: 'reset', keepPlayers: true })}>참가자 유지하고 새 게임</button>
               <button type="button" className="ws-btn ws-btn-danger" disabled={busy} onClick={() => ask('참가자와 투자 기록을 모두 지울까요? 되돌릴 수 없습니다.', { action: 'reset' })}>모두 지우기</button>
             </div>
           </details>
         </div>
 
-        <section className="ws-card">
-          <h2>참가자 상태</h2>
-          {players.length === 0 && <p className="ws-dim">아직 입장한 참가자가 없습니다.</p>}
-          <ul className="ws-players">
-            {players.map(p => (
-              <li key={p.id}>
-                <div className="ws-row">
-                  <span><i className={`ws-dot${p.online ? ' is-on' : ''}`} aria-hidden="true" /><b>{p.rank}위 {p.name}</b> <small className="ws-dim">{p.online ? '접속 중' : '화면 꺼짐'}</small></span>
-                  <span className="ws-num"><b>{won(p.asset)}</b> <small className="ws-dim">누적</small> <span className={tone(p.asset - SEED_MONEY)}>{pct((p.asset / SEED_MONEY - 1) * 100)}</span></span>
-                </div>
-                <Round state={state} player={p} />
-                {phase === 'invest' && (
-                  <p className="ws-hold">
-                    <b className={p.submitted ? 'ws-ok' : 'ws-wait'}>{p.submitted ? '제출 완료' : '미제출'}</b>
-                    {p.alloc && state.stocks.filter(s => p.alloc![s.id]).map(s => <span key={s.id}>{tx(s.name)} {p.alloc![s.id]}%</span>)}
-                  </p>
-                )}
-                {phase !== 'final' && <Tickets player={p} busy={busy} act={act} />}
-                <div className="ws-chips">
-                  <button type="button" disabled={busy || p.accessReleased} onClick={() => ask(`${p.name}님이 같은 이름으로 다른 폰에서 다시 들어올 수 있게 할까요? 기존 폰은 접속이 끊깁니다.`, { action: 'release', id: p.id })}>{p.accessReleased ? '재입장 대기 중' : '재입장 허용'}</button>
-                  <button type="button" disabled={busy} onClick={() => ask(`${p.name}님을 내보낼까요? 투자 기록도 지워집니다.`, { action: 'remove', id: p.id })}>내보내기</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <div>
+          {phase === 'lobby' && (
+            <section className="ws-card">
+              <h2>참가자와 팀 나누기</h2>
+              {people.length === 0 ? <p className="ws-dim">아직 입장한 참가자가 없습니다.</p> : <People state={state} busy={busy} act={act} ask={ask} />}
+            </section>
+          )}
+          {players.length > 0 && (
+            <section className="ws-card">
+              <h2>팀 상태</h2>
+              <ul className="ws-players">
+                {players.map(p => (
+                  <li key={p.id}>
+                    <div className="ws-row">
+                      <span><b>{phase !== 'lobby' && `${p.rank}위 `}{sideName(p, 'ko')}</b>{p.team > 0 && <small className="ws-dim"> {p.members.join(', ')}</small>}</span>
+                      <span className="ws-num"><b>{won(p.asset)}</b> <small className="ws-dim">누적</small> <span className={tone(p.asset - SEED_MONEY)}>{pct((p.asset / SEED_MONEY - 1) * 100)}</span></span>
+                    </div>
+                    <Round state={state} player={p} />
+                    {phase === 'invest' && (
+                      <p className="ws-hold">
+                        <b className={p.submitted ? 'ws-ok' : 'ws-wait'}>{p.submitted ? '제출 완료' : '미제출'}</b>
+                        {p.alloc && state.stocks.filter(s => p.alloc![s.id]).map(s => <span key={s.id}>{tx(s.name)} {p.alloc![s.id]}%</span>)}
+                      </p>
+                    )}
+                    {phase !== 'final' && <Tickets player={p} busy={busy} act={act} />}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {phase !== 'lobby' && (
+            <details className="ws-card">
+              <summary>참가자 {people.length}명 (재입장, 팀에 추가)</summary>
+              <People state={state} busy={busy} act={act} ask={ask} />
+            </details>
+          )}
+        </div>
       </div>
     </div>
   )

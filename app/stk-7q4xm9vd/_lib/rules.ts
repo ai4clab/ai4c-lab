@@ -12,11 +12,14 @@ export const LAST_YEAR = 2021
 export const START_DEFAULT = 2010
 export const NAME_MAX = 16
 export const MAX_PLAYERS = 30
+export const TEAMS_MAX = 8
 /** News tickets per player for the whole game. The host can give each player a different number. */
 export const TICKETS_DEFAULT = 5
 export const TICKETS_MAX = 99
 /** Seconds an opened news card stays readable in each language. English readers get twice as long. */
 export const READ_SECONDS = { ko: 10, en: 20 } as const
+/** Added to the reading time, because teammates' phones show the card up to one poll later. */
+export const READ_LAG = 2
 /** Default length of a round in seconds. 0 = no timer. */
 export const ROUND_SECONDS = 600
 
@@ -43,7 +46,11 @@ export type StockView = {
   realName?: Text
 }
 
-export type RankRow = { id: string; name: string; asset: number; rank: number }
+/** Who plays together: a team the host made (`team` is its number), or one person alone (`team` 0). */
+export type Side = { id: string; name: string; team: number; members: string[] }
+export const sideName = (s: Pick<Side, 'name' | 'team'>, lang: Lang) => (s.team === 0 ? s.name : lang === 'ko' ? `${s.team}팀` : `Team ${s.team}`)
+
+export type RankRow = Side & { asset: number; rank: number }
 
 export type PublicState = {
   gameId: string
@@ -60,6 +67,7 @@ export type PublicState = {
   front: Text | null
   /** One per finished year. */
   recaps: Text[]
+  /** People who joined, not teams. */
   playerCount: number
   submittedCount: number
   ranking: RankRow[] | null
@@ -74,21 +82,22 @@ export type NewsCard = {
 }
 
 export type PlayerState = PublicState & {
-  me: {
-    id: string
-    name: string
+  /** The team (or the person alone). Teammates' phones get exactly the same, except `myName`. */
+  me: Side & {
+    myName: string
     asset: number
     joinYear: number
     /** Assets at the start and after each finished year. */
     history: number[]
-    submitted: boolean
+    /** What counts for this year so far. */
+    submitted: Alloc | null
     /** Cards bought with tickets this year, oldest first. */
     news: NewsCard[]
     /** News tickets left for the rest of the game. */
     tickets: number
     /** False when this year's cards are all seen. */
     moreNews: boolean
-    /** Starting point for this year's editor: what was submitted, or last year's holdings after price moves. */
+    /** What the team is editing now, shared by its phones. Starts from last year's holdings after price moves. */
     draft: Alloc
     /** Last finished year, per stock. */
     lastResult: { alloc: Alloc; auto: boolean; before: number; after: number } | null
@@ -98,16 +107,18 @@ export type PlayerState = PublicState & {
 export type AdminPlayer = RankRow & {
   joinYear: number
   history: number[]
-  online: boolean
   submitted: boolean
   /** This year's submission while investing; otherwise what was applied in the finished year. */
   alloc: Alloc | null
   auto: boolean
-  accessReleased: boolean
   ticketsLeft: number
 }
 
+export type Person = { id: string; name: string; team: number; online: boolean; accessReleased: boolean }
+
 export type AdminState = PublicState & {
+  /** In the order they joined. */
+  people: Person[]
   players: AdminPlayer[]
   rankingShown: boolean
   roundSeconds: number

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { BASE_PATH, SEED_MONEY, type AdminPlayer, type AdminState } from '../_lib/rules'
+import { BASE_PATH, SEED_MONEY, sideName, type AdminPlayer, type AdminState } from '../_lib/rules'
 import { clock, pct, priceText, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
@@ -51,6 +51,9 @@ function Head({ state, year, ko, en }: { state: AdminState; year: number; ko: st
   )
 }
 
+/** Teams in order, then people who play alone. */
+const byTeam = (state: AdminState) => [...state.players].sort((a, b) => (a.team || 99) - (b.team || 99) || a.name.localeCompare(b.name))
+
 function Join({ state }: { state: AdminState }) {
   return (
     <div className="ws-join">
@@ -59,7 +62,7 @@ function Join({ state }: { state: AdminState }) {
         <h1>타임머신 투자왕<small>Time Machine Investor</small></h1>
         <p>QR을 찍고 이름을 입력해 입장하세요.<small>Scan the code and enter your name to join.</small></p>
         <p className="ws-url">ai4c.hanyang.ac.kr{BASE_PATH}</p>
-        <ul className="ws-tags">{[...state.players].map(p => <li key={p.id} className="is-on">{p.name}</li>)}</ul>
+        <ul className="ws-tags">{byTeam(state).map(p => <li key={p.id} className="is-on">{p.team > 0 && `${sideName(p, 'ko')}: `}{p.members.join(', ')}</li>)}</ul>
       </div>
       <svg viewBox={`-4 -4 ${QR_SIZE + 8} ${QR_SIZE + 8}`} role="img" aria-label="QR code" shapeRendering="crispEdges">
         <rect x="-4" y="-4" width={QR_SIZE + 8} height={QR_SIZE + 8} fill="#fff" />
@@ -84,7 +87,7 @@ function Investing({ state, left }: { state: AdminState; left: number | null }) 
       <footer>
         <p>비밀 뉴스는 보기권으로 볼 수 있어요. 서로 정보를 교환하세요! <small>Use a ticket to see secret news. Trade what you know!</small></p>
         <ul className="ws-tags">
-          {[...state.players].sort((a, b) => a.name.localeCompare(b.name)).map(p => <li key={p.id} className={p.submitted ? 'is-on' : ''}>{p.submitted ? '✓ ' : ''}{p.name}</li>)}
+          {byTeam(state).map(p => <li key={p.id} className={p.submitted ? 'is-on' : ''}>{p.submitted ? '✓ ' : ''}{sideName(p, 'ko')}</li>)}
         </ul>
       </footer>
     </>
@@ -141,14 +144,14 @@ function Assets({ state, year }: { state: AdminState; year: number }) {
   const rankBefore = new Map([...rows].sort((x, y) => y.before - x.before).map((r, i) => [r.p.id, i]))
   return (
     <>
-      <Head state={state} year={year} ko="개인별 자산 변동" en="Player assets" />
+      <Head state={state} year={year} ko="자산 변동" en="Assets" />
       <ol className="ws-assets">
         {rows.map((r, i) => {
           const moved = year > r.p.joinYear ? rankBefore.get(r.p.id)! - i : 0
           return (
             <li key={r.p.id} style={{ animationDelay: `${(rows.length - 1 - i) * 0.25}s` }}>
               <b className="ws-num">{i > 0 && rows[i - 1].after === r.after ? '=' : i + 1}</b>
-              <span>{r.p.name}<small>{moved > 0 ? `↑ ${moved}` : moved < 0 ? `↓ ${-moved}` : ''}</small></span>
+              <span>{sideName(r.p, 'ko')}<small>{moved > 0 ? `↑ ${moved}` : moved < 0 ? `↓ ${-moved}` : ''}</small></span>
               <div>
                 <i style={{ width: `${(r.after / max) * 100}%` }} />
                 <em style={{ left: `${(r.before / max) * 100}%` }} />
@@ -174,13 +177,13 @@ function Podium({ state }: { state: AdminState }) {
         {top.map(p => (
           <li key={p.id} data-rank={p.rank}>
             <b className="ws-num">{p.rank}</b>
-            <h2>{p.name}</h2>
+            <h2>{sideName(p, 'ko')}{p.team > 0 && <small>{p.members.join(' · ')}</small>}</h2>
             <strong className="ws-num">{won(p.asset)}</strong>
             <span className={`ws-num ${tone(p.asset - SEED_MONEY)}`}>{pct((p.asset / SEED_MONEY - 1) * 100)}</span>
           </li>
         ))}
       </ol>
-      <ul className="ws-tags ws-rest">{rest.map(p => <li key={p.id}>{p.rank}. {p.name} <span className="ws-num">{won(p.asset)}</span></li>)}</ul>
+      <ul className="ws-tags ws-rest">{rest.map(p => <li key={p.id}>{p.rank}. {sideName(p, 'ko')} <span className="ws-num">{won(p.asset)}</span></li>)}</ul>
       <ul className="ws-reveal">
         {state.stocks.map(s => <li key={s.id}><small>{s.name.ko} {s.name.en}</small><b>{s.realName?.ko}</b><span>{s.realName?.en}</span><Change value={totalChange(s.prices)} /></li>)}
       </ul>
