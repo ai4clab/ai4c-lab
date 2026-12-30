@@ -26,18 +26,21 @@ async function change<T>(make: (room: Room, now: number) => T): Promise<T> {
   throw new Error('The room is too busy')
 }
 
-/** The player this browser is, if any. Cookie format: "<player id>.<token>". */
-function known(room: Room): Player | undefined {
-  const [id, token] = (cookies().get(COOKIE)?.value ?? '').split('.')
+/** This browser's cookie, "<player id>.<token>". Read before `change`, whose callback cannot wait. */
+const readCookie = async () => (await cookies()).get(COOKIE)?.value ?? ''
+
+/** The player this browser is, if any. */
+function known(room: Room, cookie: string): Player | undefined {
+  const [id, token] = cookie.split('.')
   return room.players.find(p => p.id === id && p.token === token)
 }
-function me(room: Room): Player {
-  const player = known(room)
+function me(room: Room, cookie: string): Player {
+  const player = known(room, cookie)
   if (!player) throw new Refused('auth')
   return player
 }
-function remember(p: Player) {
-  cookies().set(COOKIE, `${p.id}.${p.token}`, {
+async function remember(p: Player) {
+  (await cookies()).set(COOKIE, `${p.id}.${p.token}`, {
     httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: BASE_PATH, maxAge: 60 * 60 * 24,
   })
 }
@@ -57,10 +60,11 @@ async function guarded(run: () => Promise<unknown>) {
 export async function GET(req: NextRequest) {
   const screen = req.nextUrl.searchParams.get('as') === 'screen'
   return guarded(async () => {
+    const cookie = await readCookie()
     for (let i = 0; i < 10; i++) {
       const { room, version } = await readRoom()
       const now = Date.now()
-      const player = screen ? null : me(room)
+      const player = screen ? null : me(room, cookie)
       if (!tick(room, now) || (await writeRoom(room, version))) return player ? view(room, player, now) : publicView(room, now)
       await wait(i)
     }
@@ -80,12 +84,13 @@ export async function POST(req: NextRequest) {
         return publicView(room, now)
       })
     }
+    const cookie = await readCookie()
     if (body.action === 'join') {
-      remember(await change(room => join(room, String(body.name ?? ''), known(room))))
+      await remember(await change(room => join(room, String(body.name ?? ''), known(room, cookie))))
       return { ok: true }
     }
     return change((room, now) => {
-      const player = me(room)
+      const player = me(room, cookie)
       act(room, player, body, now)
       return view(room, player, now)
     })

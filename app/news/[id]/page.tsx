@@ -7,7 +7,7 @@ import { formatDate } from '@/lib/format'
 
 export const revalidate = 60
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
 function splitParagraphs(text: string) {
   return text
@@ -22,7 +22,8 @@ function summarize(text: string, max = 120) {
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const item = (await getNews()).find(n => n.id === params.id)
+  const { id } = await params
+  const item = (await getNews()).find(n => n.id === id)
   if (!item) return { title: 'News' }
 
   const description = summarize(item.content || '') || undefined
@@ -35,8 +36,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function NewsDetailPage({ params }: Params) {
+  const { id } = await params
   const news = await getNews()
-  const index = news.findIndex(n => n.id === params.id)
+  const index = news.findIndex(n => n.id === id)
   if (index === -1) notFound()
 
   const item = news[index]

@@ -211,16 +211,16 @@ function playerState(data: Data, person: string): PlayerState {
 }
 
 /** Cookie format: "<player id>.<token>". */
-function currentPlayer(data: Data): string | null {
-  const [id, token] = (cookies().get(PLAYER_COOKIE)?.value ?? '').split('.')
+async function currentPlayer(data: Data): Promise<string | null> {
+  const [id, token] = ((await cookies()).get(PLAYER_COOKIE)?.value ?? '').split('.')
   const p = id ? data.players[id] : undefined
   return p && p.token && p.token === token ? id : null
 }
 
-const isAdmin = () => isAdminToken(cookies().get(ADMIN_COOKIE)?.value)
+const isAdmin = async () => isAdminToken((await cookies()).get(ADMIN_COOKIE)?.value)
 
-function setCookie(name: string, value: string) {
-  cookies().set(name, value, {
+async function setCookie(name: string, value: string) {
+  (await cookies()).set(name, value, {
     httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: BASE_PATH, maxAge: 60 * 60 * 24 * 7,
   })
 }
@@ -240,11 +240,11 @@ async function guarded(run: () => Promise<NextResponse>) {
 export async function GET(req: NextRequest) {
   return guarded(async () => {
     if (req.nextUrl.searchParams.get('role') === 'admin') {
-      if (!isAdmin()) return fail('auth', 401)
+      if (!(await isAdmin())) return fail('auth', 401)
       return NextResponse.json(adminState(await load()))
     }
     const data = await load()
-    const id = currentPlayer(data)
+    const id = await currentPlayer(data)
     if (!id) return fail('auth', 401)
     // Only the host's online dot depends on this, so a failure here must not disturb the player.
     if (Date.now() - (data.seen[id] ?? 0) > 12_000) await setField(F.seen(id), String(Date.now())).catch(() => {})
@@ -262,7 +262,7 @@ export async function POST(req: NextRequest) {
       case 'submit': return submit(body)
       case 'draft': return saveDraft(body)
       case 'open': return openNews(body)
-      default: return isAdmin() ? adminAction(body) : fail('auth', 401)
+      default: return (await isAdmin()) ? adminAction(body) : fail('auth', 401)
     }
   })
 }
@@ -274,7 +274,7 @@ async function login(req: NextRequest, input: string) {
     await failures(ip, 1, PIN_WINDOW)
     return fail('pin', 401)
   }
-  setCookie(ADMIN_COOKIE, adminToken())
+  await setCookie(ADMIN_COOKIE, adminToken())
   return NextResponse.json({ ok: true })
 }
 
@@ -287,11 +287,11 @@ async function join(raw: string) {
   const existing = Object.entries(players).find(([, p]) => nameKey(p.name) === nameKey(name))
   if (existing) {
     const [id, p] = existing
-    if (currentPlayer(data) === id) return NextResponse.json({ ok: true })
+    if ((await currentPlayer(data)) === id) return NextResponse.json({ ok: true })
     if (p.token !== null) return fail('taken', 409)
     // Only the first phone to ask gets the released name.
     if (!(await changeIf(F.player(id), JSON.stringify(p), { [F.player(id)]: JSON.stringify({ ...p, token }) }))) return fail('taken', 409)
-    setCookie(PLAYER_COOKIE, `${id}.${token}`)
+    await setCookie(PLAYER_COOKIE, `${id}.${token}`)
     return NextResponse.json({ ok: true })
   }
 
@@ -305,7 +305,7 @@ async function join(raw: string) {
     [F.name(name)]: id, [F.player(id)]: JSON.stringify(player), [F.seen(id)]: String(Date.now()),
   })
   if (!created) return fail('taken', 409)
-  setCookie(PLAYER_COOKIE, `${id}.${token}`)
+  await setCookie(PLAYER_COOKIE, `${id}.${token}`)
   return NextResponse.json({ ok: true })
 }
 
@@ -319,7 +319,7 @@ const acceptsInput = (game: Game, year: unknown) =>
 async function playerChange(body: { year?: unknown; gameId?: unknown }, make: (data: Data, side: string) => Record<string, string> | NextResponse) {
   for (let i = 0; i < 5; i++) {
     const data = await load()
-    const person = currentPlayer(data)
+    const person = await currentPlayer(data)
     if (!person) return fail('auth', 401)
     if (body.gameId !== data.game.id || !acceptsInput(data.game, body.year)) return fail('closed', 409)
     const set = make(data, sideId(person, data.players[person]))
