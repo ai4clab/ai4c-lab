@@ -78,6 +78,14 @@ export function useCountdown(target: number | null | undefined, offset: number) 
 }
 
 export const won = (n: number) => `₩${Math.round(n).toLocaleString('en-US')}`
+/** Share of `whole` in %, rounded down so that a broken rule never looks fulfilled. */
+export const share = (part: number, whole: number) => `${(Math.floor((part / whole) * 1000) / 10).toFixed(1)}%`
+/** % change since a stock could first be bought. */
+export function totalChange(prices: (number | null)[]) {
+  const first = prices.find((p): p is number => p !== null)
+  const last = prices[prices.length - 1]
+  return first && last ? (last / first - 1) * 100 : null
+}
 export const signedWon = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${won(Math.abs(n))}`
 export const pct = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 export const tone = (n: number) => (n > 0 ? 'ws-up' : n < 0 ? 'ws-down' : '')

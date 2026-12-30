@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { FIRST_YEAR, SEED_MONEY, YEAR_COUNT, type AdminPlayer, type AdminState } from '../_lib/rules'
-import { clock, pct, signedWon, tone, useCountdown, useGame, won } from './client'
+import { clock, pct, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang } from './i18n'
 import { Change, LangToggle, PinForm } from './parts'
 import { QR_PATH, QR_SIZE } from './qr'
@@ -82,7 +82,7 @@ function Investing({ state, left }: { state: AdminState; left: number | null }) 
         </section>
       </div>
       <footer>
-        <p>비밀 뉴스는 각자 2장뿐! 서로 정보를 교환하세요. <small>Only 2 secret news cards each. Trade what you know!</small></p>
+        <p>비밀 뉴스는 각자 1장뿐! 서로 정보를 교환하세요. <small>Only 1 secret news card each. Trade what you know!</small></p>
         <ul className="ws-tags">
           {[...state.players].sort((a, b) => a.name.localeCompare(b.name)).map(p => <li key={p.id} className={p.submitted ? 'is-on' : ''}>{p.submitted ? '✓ ' : ''}{p.name}</li>)}
         </ul>
@@ -117,7 +117,7 @@ function Stocks({ state, year }: { state: AdminState; year: number }) {
           const w = (len(v) / (up + down || 1)) * 100
           return (
             <li key={s.id} style={{ animationDelay: `${(rows.length - 1 - i) * 0.12}s` }}>
-              <span>{s.name.ko} <small>{s.name.en}{state.phase === 'final' && s.realName ? ` = ${s.realName.ko}` : ''}</small></span>
+              <span>{s.name.ko} <small>{s.name.en} · {s.prices[year + 1] != null && won(s.prices[year + 1]!)}{state.phase === 'final' && s.realName ? ` = ${s.realName.ko}` : ''}</small></span>
               <div><i className={v < 0 ? 'is-down' : ''} style={{ width: `${w}%`, left: `${v < 0 ? zero - w : zero}%` }} /></div>
               <b className="ws-num"><Change value={v} /></b>
             </li>
@@ -182,7 +182,7 @@ function Podium({ state }: { state: AdminState }) {
       </ol>
       <ul className="ws-tags ws-rest">{rest.map(p => <li key={p.id}>{p.rank}. {p.name} <span className="ws-num">{won(p.asset)}</span></li>)}</ul>
       <ul className="ws-reveal">
-        {state.stocks.map(s => <li key={s.id}><small>{s.name.ko} {s.name.en}</small><b>{s.realName?.ko}</b><span>{s.realName?.en}</span><Change value={((s.prices[s.prices.length - 1] ?? 10_000) / 10_000 - 1) * 100} /></li>)}
+        {state.stocks.map(s => <li key={s.id}><small>{s.name.ko} {s.name.en}</small><b>{s.realName?.ko}</b><span>{s.realName?.en}</span><Change value={totalChange(s.prices)} /></li>)}
       </ul>
     </>
   )

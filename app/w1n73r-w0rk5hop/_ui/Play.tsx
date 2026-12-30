@@ -3,12 +3,12 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
-  BASE_PATH, FIRST_YEAR, MAX_PER_STOCK, MIN_INVESTED, SEED_MONEY, checkAlloc, investedTotal,
-  type Alloc, type PlayerState,
+  BASE_PATH, FIRST_YEAR, MIN_INVESTED, SEED_MONEY, SHARE_DIGITS, checkAlloc, investedTotal, overLimit,
+  type Alloc, type PlayerState, type Prices,
 } from '../_lib/rules'
-import { clock, errorCode, pct, post, signedWon, tone, useCountdown, useGame, won } from './client'
+import { clock, errorCode, pct, post, share, signedWon, tone, totalChange, useCountdown, useGame, won } from './client'
 import { useLang, type Key } from './i18n'
-import { Change, LangToggle, Sparkline, StockName } from './parts'
+import { Change, LangToggle, StockName } from './parts'
 
 const RULE_TEXT: Record<string, Key> = { min: 'needMore', max: 'tooMuch', over: 'over', invalid: 'errServer' }
 
@@ -36,21 +36,19 @@ export default function Play() {
     <div className="ws-play">
       <header className="ws-top">
         <div className="ws-top-row">
-          <span className="ws-top-name">{me.name}</span>
-          <LangToggle />
-        </div>
-        <div className="ws-top-row">
-          <div>
-            <small>{t('totalAsset')}</small>
-            <strong className="ws-num">{won(me.asset)}</strong>
-            <span className={`ws-top-gain ${tone(gain)}`}>{pct(gain)}</span>
+          <div className="ws-top-money">
+            <small>{me.name} · {t('totalAsset')}</small>
+            <p><strong className="ws-num">{won(me.asset)}</strong> <span className={`ws-top-gain ws-num ${tone(gain)}`}>{pct(gain)}</span></p>
           </div>
-          {phase !== 'lobby' && (
-            <div className="ws-top-year">
-              <span className="ws-num">{FIRST_YEAR + year}</span>
-              {left !== null && <span className={`ws-num ws-timer${left <= 30 ? ' is-low' : ''}`}>{clock(left)}</span>}
-            </div>
-          )}
+          <div className="ws-top-side">
+            <LangToggle />
+            {phase !== 'lobby' && (
+              <p className="ws-num">
+                {FIRST_YEAR + year}
+                {left !== null && <b className={`ws-timer${left <= 30 ? ' is-low' : ''}`}>{clock(left)}</b>}
+              </p>
+            )}
+          </div>
         </div>
       </header>
       {error && <p className="ws-offline" role="status">{t('offline')}</p>}
@@ -115,14 +113,14 @@ function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { c
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const news = state.me.news
-  const left = useCountdown(news?.until, offset)
-  const readable = !!news && !!left && news.cards.some(c => c.text)
+  const left = useCountdown(news?.until[lang], offset)
+  const readable = !!news && !!left && news.cards.some(c => c.text[lang])
 
   const open = async () => {
     setBusy(true)
     setError('')
     try {
-      accept(await post<PlayerState>({ action: 'open', gameId: state.gameId, year: state.year, lang }))
+      accept(await post<PlayerState>({ action: 'open', gameId: state.gameId, year: state.year }))
     } catch (e) {
       setError(err(errorCode(e)))
     }
@@ -134,56 +132,80 @@ function News({ state, offset, accept, closed }: Omit<InvestProps, 'left'> & { c
       <small>{t('headline')}</small>
       <h2>{state.front && tx(state.front)}</h2>
       <div className="ws-secret">
-        <div className="ws-row">
-          <h3>{t('secretNews')}</h3>
-          {readable && <span className="ws-num ws-read-left">{lang === 'ko' ? `${left}${t('newsLeft')}` : `${left} ${t('newsLeft')}`}</span>}
-        </div>
         {!news && (
-          <>
-            <button type="button" className="ws-btn ws-btn-main" onClick={open} disabled={busy || closed}>{t('openNews')} (2)</button>
-            <p className="ws-dim">{t('openHint')}</p>
-          </>
+          <div className="ws-row">
+            <p><b>{t('secretNews')}</b><small>{t('openHint')}</small></p>
+            <button type="button" className="ws-btn ws-btn-main ws-btn-small" onClick={open} disabled={busy || closed}>{t('openNews')}</button>
+          </div>
         )}
         {news && (
+          <div className="ws-row">
+            <b>{t('secretNews')}</b>
+            {readable
+              ? <span className="ws-num ws-read-left">{lang === 'ko' ? `${left}${t('newsLeft')}` : `${left} ${t('newsLeft')}`}</span>
+              : <small>{t('newsGone')}</small>}
+          </div>
+        )}
+        {news && readable && (
           <ul className="ws-news">
             {news.cards.map(c => (
               <li key={c.tag.en}>
                 <span className="ws-news-icon" aria-hidden="true">{c.icon}</span>
-                <span>
-                  <small>{c.tag.ko} / {c.tag.en}</small>
-                  {readable && c.text ? <b>{c.text}</b> : <i aria-hidden="true">████ ███ ██████</i>}
-                </span>
+                <b>{c.text[lang]}</b>
               </li>
             ))}
           </ul>
         )}
-        {news && !readable && <p className="ws-dim">{t('newsGone')}</p>}
+        {news && !readable && (
+          <ul className="ws-keywords">
+            {news.cards.map(c => <li key={c.tag.en}>{c.icon} <b>{tx(c.tag)}</b> <small>{lang === 'ko' ? c.tag.en : c.tag.ko}</small></li>)}
+          </ul>
+        )}
         {error && <p className="ws-error" role="alert">{error}</p>}
       </div>
     </section>
   )
 }
 
+const signedCash = (n: number) => (n < 0 ? `−${won(-n)}` : won(n))
+
 const sameAlloc = (a: Alloc, b: Alloc) =>
   Array.from(new Set([...Object.keys(a), ...Object.keys(b)])).every(k => (a[k] ?? 0) === (b[k] ?? 0))
 
+/** Phones keep the page size when the keyboard opens, so lift the dock above it. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const v = window.visualViewport
+    if (!v) return
+    const update = () => setHeight(v.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)))
+    v.addEventListener('resize', update)
+    v.addEventListener('scroll', update)
+    return () => {
+      v.removeEventListener('resize', update)
+      v.removeEventListener('scroll', update)
+    }
+  }, [])
+  return height
+}
+
 function Invest({ state, left, offset, accept }: InvestProps) {
-  const { t, err } = useLang()
+  const { t, tx, err } = useLang()
   const { me, stocks } = state
   const [alloc, setAlloc] = useState<Alloc>(me.draft)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const closed = left === 0
-  const total = investedTotal(alloc)
-  const problem = checkAlloc(alloc, stocks.filter(s => s.listed).map(s => s.id))
+  const keyboard = useKeyboardHeight()
+  const prices: Prices = Object.fromEntries(stocks.filter(s => s.listed).map(s => [s.id, s.prices[s.prices.length - 1]!]))
+  const total = investedTotal(alloc, prices)
+  const problem = checkAlloc(alloc, prices, me.asset)
+  const missing = Math.ceil((me.asset * MIN_INVESTED) / 100 - total)
   const saved = me.submitted && sameAlloc(alloc, me.draft)
 
-  const set = (id: string, value: number) => {
+  const set = (id: string, text: string) => {
     setError('')
-    setAlloc(a => {
-      const room = 100 - (investedTotal(a) - (a[id] ?? 0))
-      return { ...a, [id]: Math.max(0, Math.min(MAX_PER_STOCK, room, Math.round(value) || 0)) }
-    })
+    setAlloc(a => ({ ...a, [id]: Number(text.replace(/\D/g, '').slice(0, SHARE_DIGITS)) }))
   }
 
   const submit = async () => {
@@ -202,54 +224,56 @@ function Invest({ state, left, offset, accept }: InvestProps) {
       <News state={state} offset={offset} accept={accept} closed={closed} />
       <section className="ws-card">
         <div className="ws-row">
-          <h2>{t('portfolio')}</h2>
+          <h2>{t('portfolio')} <small className="ws-dim">$1 = ₩1,000</small></h2>
           <button type="button" className="ws-link" onClick={() => setAlloc({})} disabled={closed}>{t('clear')}</button>
         </div>
         <ul className="ws-stocks">
           {stocks.map(s => {
-            const v = alloc[s.id] ?? 0
-            const price = s.prices[s.prices.length - 1]
-            const name = s.name.en
+            const n = alloc[s.id] ?? 0
+            const value = n * (prices[s.id] ?? 0)
+            const last = s.returns[s.returns.length - 1]
             return (
-              <li key={s.id} className={v > MAX_PER_STOCK ? 'is-over' : v > 0 ? 'is-on' : ''}>
-                <StockName stock={s} />
-                <Sparkline values={s.prices} />
-                <span className="ws-price ws-num">
-                  {s.listed && price !== null ? won(price) : ''}
-                  <small>{s.returns.length > 0 && s.listed && <Change value={s.returns[s.returns.length - 1]} />}</small>
+              <li key={s.id} className={n > 0 ? (overLimit(value, me.asset) ? 'is-over' : 'is-on') : ''}>
+                <span className="ws-stock-name">
+                  <b>{tx(s.name)}</b>
+                  <small className="ws-num">{n > 0 ? share(value, me.asset) : tx(s.sector)}</small>
                 </span>
                 {s.listed ? (
-                  <div className="ws-stepper">
-                    <button type="button" aria-label={`${name} −5%`} disabled={closed || v === 0} onClick={() => set(s.id, Math.ceil(v / 5) * 5 - 5)}>−</button>
-                    <label>
+                  <>
+                    <span className="ws-price ws-num">
+                      {won(prices[s.id])}
+                      {last != null && <small className={tone(last)}>{pct(last)}</small>}
+                    </span>
+                    <label className="ws-shares">
                       <input
-                        inputMode="numeric" aria-label={`${name} %`} value={v} disabled={closed}
-                        onFocus={e => e.target.select()} onChange={e => set(s.id, Number(e.target.value.replace(/\D/g, '')))}
-                      />%
+                        inputMode="numeric" autoComplete="off" aria-label={`${s.name.en} shares`} placeholder="0" value={n || ''} disabled={closed}
+                        onFocus={e => e.target.select()} onChange={e => set(s.id, e.target.value)}
+                      />{t('shares')}
                     </label>
-                    <button type="button" aria-label={`${name} +5%`} disabled={closed || v >= MAX_PER_STOCK || total >= 100} onClick={() => set(s.id, Math.floor(v / 5) * 5 + 5)}>+</button>
-                    <span className="ws-num ws-dim">{v > 0 ? won((me.asset * v) / 100) : ''}</span>
-                  </div>
-                ) : <p className="ws-stepper ws-dim">{t('notListed')}</p>}
+                  </>
+                ) : <span className="ws-unlisted">{t('notListed')}</span>}
               </li>
             )
           })}
         </ul>
       </section>
-      <footer className="ws-dock">
+      <footer className="ws-dock" style={{ bottom: keyboard }}>
         <div className="ws-gauge" aria-hidden="true">
-          <i style={{ width: `${total}%` }} className={total >= MIN_INVESTED ? 'is-ok' : ''} />
+          <i style={{ width: `${Math.min(100, (total / me.asset) * 100)}%` }} className={missing <= 0 && total <= me.asset ? 'is-ok' : ''} />
           <b style={{ left: `${MIN_INVESTED}%` }} />
         </div>
         <div className="ws-row">
-          <span className="ws-num ws-dock-sum">{t('invested')} <b>{total}%</b> · {t('cash')} {100 - total}%</span>
-          <span className={`ws-dock-note${error || (problem && !closed) ? ' is-bad' : ''}`} role="status">
-            {error || (closed ? t('timeUpNote') : problem ? t(RULE_TEXT[problem]) : saved ? t('submittedNote') : '')}
-          </span>
+          <div>
+            <p className="ws-num ws-dock-sum">{t('invested')} <b>{share(total, me.asset)}</b></p>
+            <p className="ws-num ws-dock-cash">{t('cash')} {signedCash(me.asset - total)}</p>
+            <p className={`ws-dock-note${error || (problem && !closed) ? ' is-bad' : ''}`} role="status">
+              {error || (closed ? t('timeUpNote') : problem === 'min' ? `${won(missing)} ${t('moreBy')}` : problem ? t(RULE_TEXT[problem]) : saved ? t('submittedNote') : t('ready'))}
+            </p>
+          </div>
+          <button type="button" className={`ws-btn ws-btn-small ${saved ? 'ws-btn-done' : 'ws-btn-main'}`} disabled={busy || closed || !!problem || saved} onClick={submit}>
+            {saved ? `✓ ${t('submitted')}` : closed ? t('timeUp') : t(me.submitted ? 'resubmit' : 'submit')}
+          </button>
         </div>
-        <button type="button" className={`ws-btn ${saved ? 'ws-btn-done' : 'ws-btn-main'}`} disabled={busy || closed || !!problem || saved} onClick={submit}>
-          {saved ? `✓ ${t('submitted')}` : closed ? t('timeUp') : t(me.submitted ? 'resubmit' : 'submit')}
-        </button>
       </footer>
     </>
   )
@@ -276,14 +300,14 @@ function Result({ state }: { state: PlayerState }) {
       {r && (
         <section className="ws-card">
           <table className="ws-table">
-            <thead><tr><th>{t('stock')}</th><th>{t('weight')}</th><th>{t('change')}</th><th>{t('profit')}</th></tr></thead>
+            <thead><tr><th>{t('stock')}</th><th>{t('count')}</th><th>{t('change')}</th><th>{t('profit')}</th></tr></thead>
             <tbody>
               {held.map(s => {
                 const ret = s.returns[year] ?? 0
-                const profit = (r.before * r.alloc[s.id] * ret) / 10_000
+                const profit = r.alloc[s.id] * (s.prices[year + 1]! - s.prices[year]!)
                 return (
                   <tr key={s.id}>
-                    <td>{tx(s.name)}</td><td>{r.alloc[s.id]}%</td><td className={tone(ret)}>{pct(ret)}</td>
+                    <td>{tx(s.name)}</td><td>{r.alloc[s.id].toLocaleString('en-US')}</td><td className={tone(ret)}>{pct(ret)}</td>
                     <td className={tone(profit)}>{signedWon(profit)}</td>
                   </tr>
                 )
@@ -314,7 +338,7 @@ function Reveal({ state }: { state: PlayerState }) {
         {state.stocks.map(s => (
           <li key={s.id}>
             <span className="ws-stock-name"><b>{s.realName && tx(s.realName)}</b><small>{tx(s.name)}</small></span>
-            <span className="ws-num"><Change value={((s.prices[s.prices.length - 1] ?? 10_000) / 10_000 - 1) * 100} /></span>
+            <span className="ws-num"><Change value={totalChange(s.prices)} /></span>
           </li>
         ))}
       </ul>

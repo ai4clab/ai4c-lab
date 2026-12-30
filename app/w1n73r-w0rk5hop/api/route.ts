@@ -2,9 +2,9 @@ import { randomUUID } from 'crypto'
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
 import { ADMIN_COOKIE, PLAYER_COOKIE, adminToken, gameEnabled, isAdminToken, pinMatches } from '../_lib/auth'
-import { listedIds, simulate, type Simulated } from '../_lib/engine'
+import { pricesOf, simulate, type Simulated } from '../_lib/engine'
 import {
-  BASE_PATH, CARDS_PER_PLAYER, MAX_PLAYERS, NAME_MAX, READ_SECONDS, ROUND_SECONDS, YEAR_COUNT, checkAlloc,
+  BASE_PATH, MAX_PLAYERS, NAME_MAX, READ_SECONDS, ROUND_SECONDS, YEAR_COUNT, checkAlloc,
   type AdminPlayer, type AdminState, type Alloc, type Lang, type Phase, type PlayerState, type PublicState, type RankRow, type Scene,
 } from '../_lib/rules'
 import { ScenarioLocked, scenario } from '../_lib/scenario'
@@ -19,7 +19,7 @@ type Game = {
   roundSeconds: number
   screen: { scene: Scene; year: number }
 }
-type Opened = { cards: number[]; until: number; lang: Lang }
+type Opened = { cards: number[]; at: number }
 /** token is null after the host allows the player to come back on another phone. */
 type Player = { name: string; token: string | null; joinYear: number; joinedAt: number }
 
@@ -91,22 +91,13 @@ function build({ game, players, allocs }: Data, forAdmin: boolean) {
     year: game.year,
     deadline: game.deadline,
     now: Date.now(),
-    stocks: stocks.map(s => {
-      const prices: (number | null)[] = [s.returns[0] === null ? null : 10_000]
-      for (let y = 0; y < finished; y++) {
-        const r = s.returns[y]
-        const last = prices[prices.length - 1]
-        // A stock listed later starts at 10,000 when it first becomes available.
-        prices.push(r === null || last === null ? (y + 1 < YEAR_COUNT && s.returns[y + 1] !== null ? 10_000 : null) : last * (1 + r / 100))
-      }
-      return {
-        id: s.id, name: s.name, sector: s.sector, region: s.region,
-        listed: s.returns[game.year] !== null,
-        prices: prices.map(p => (p === null ? null : Math.round(p))),
-        returns: s.returns.slice(0, finished),
-        ...(showNames ? { realName: s.realName } : {}),
-      }
-    }),
+    stocks: stocks.map(s => ({
+      id: s.id, name: s.name, sector: s.sector, region: s.region,
+      listed: s.returns[game.year] !== null,
+      prices: s.prices.slice(0, finished + 1),
+      returns: s.returns.slice(0, finished),
+      ...(showNames ? { realName: s.realName } : {}),
+    })),
     front: game.phase === 'lobby' ? null : years[game.year].front,
     recaps: years.slice(0, finished).map(y => y.recap),
     playerCount: rows.length,
@@ -136,25 +127,23 @@ function adminState(data: Data): AdminState {
   return { ...pub, players, rankingShown: data.game.ranking, roundSeconds: data.game.roundSeconds, screen: data.game.screen }
 }
 
-/** Neighbours in joining order hold different cards, and every card is held by someone from 5 players up. */
-function dealCards(data: Data, id: string): number[] {
+/** One card each. Neighbours in joining order hold different cards, and every card is held by someone from 5 players up. */
+function dealCard(data: Data, id: string): number {
   const order = Object.entries(data.players).sort(([, a], [, b]) => a.joinedAt - b.joinedAt).map(([pid]) => pid)
-  const i = order.indexOf(id)
-  const count = scenario().years[data.game.year].cards.length
-  const first = (i + data.game.year) % count
-  const step = 1 + (Math.floor(i / count) % (count - 1))
-  return Array.from({ length: CARDS_PER_PLAYER }, (_, k) => (first + k * step) % count)
+  return (order.indexOf(id) + data.game.year) % scenario().years[data.game.year].cards.length
 }
 
 function openedNews(data: Data, id: string): PlayerState['me']['news'] {
   const o = data.news[id]?.[data.game.year]
   if (!o || data.game.phase === 'lobby') return null
-  const readable = Date.now() < o.until
+  const until = { ko: o.at + READ_SECONDS.ko * 1000, en: o.at + READ_SECONDS.en * 1000 }
+  // Both languages are sent while they last, so switching the language switches the news too.
+  const readable = (['ko', 'en'] as Lang[]).filter(l => Date.now() < until[l])
   return {
-    until: o.until,
+    until,
     cards: o.cards.map(c => {
       const { icon, tag, text } = scenario().years[data.game.year].cards[c]
-      return { icon, tag, text: readable ? text[o.lang] : null }
+      return { icon, tag, text: Object.fromEntries(readable.map(l => [l, text[l]])) }
     }),
   }
 }
@@ -298,19 +287,19 @@ async function playerChange(body: { year?: unknown; gameId?: unknown }, make: (d
 function submit(body: { year?: unknown; gameId?: unknown; alloc?: unknown }) {
   if (!body.alloc || typeof body.alloc !== 'object' || Array.isArray(body.alloc)) return fail('invalid')
   const alloc = body.alloc as Alloc
-  return playerChange(body, ({ game }, id) => {
-    const broken = checkAlloc(alloc, listedIds(game.year))
+  return playerChange(body, ({ game, players, allocs }, id) => {
+    const { asset } = simulate(players[id].joinYear, allocs[id] ?? {}, game.year)
+    const broken = checkAlloc(alloc, pricesOf(game.year), asset)
     if (broken) return fail(broken)
     return { [F.alloc(id, game.year)]: JSON.stringify(Object.fromEntries(Object.entries(alloc).filter(([, v]) => v > 0))) }
   })
 }
 
-function openCards(body: { year?: unknown; gameId?: unknown; lang?: unknown }) {
-  const lang: Lang = body.lang === 'en' ? 'en' : 'ko'
+function openCards(body: { year?: unknown; gameId?: unknown }) {
   return playerChange(body, (data, id) => {
     // Only the first opening counts, so reloading the page does not restart the clock.
     if (data.news[id]?.[data.game.year]) return {}
-    const opened: Opened = { cards: dealCards(data, id), until: Date.now() + READ_SECONDS[lang] * 1000, lang }
+    const opened: Opened = { cards: [dealCard(data, id)], at: Date.now() }
     return { [F.news(id, data.game.year)]: JSON.stringify(opened) }
   })
 }
