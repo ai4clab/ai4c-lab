@@ -9,7 +9,7 @@
 .hw ul, .hw ol { list-style: none; margin: 0; padding: 0; }
 .hw small { font-size: 0.8125rem; }
 .hw em { font-style: normal; }
-.hw button, .hw input, .hw select { font: inherit; color: inherit; }
+.hw button, .hw input { font: inherit; color: inherit; }
 .hw button { cursor: pointer; touch-action: manipulation; }
 .hw button:disabled { cursor: default; }
 .hw :focus-visible { outline: 3px solid #2f7de1; outline-offset: 2px; }
@@ -24,7 +24,7 @@
 .hw .hw-btn-main { background: var(--h-main); border-color: var(--h-main); }
 .hw .hw-btn:disabled { background: #e3e9e7; border-color: #e3e9e7; color: #63706c; }
 .hw-link { background: none; border: 0; min-height: 2.5rem; font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.hw input, .hw select { border: 1.5px solid #93a19d; border-radius: 8px; background: #fff; min-height: 3.25rem; padding: 0 0.875rem; font-size: 1.125rem; }
+.hw input { border: 1.5px solid #93a19d; border-radius: 8px; background: #fff; min-height: 3.25rem; padding: 0 0.875rem; font-size: 1.125rem; }
 .hw input { width: 100%; min-width: 0; }
 .hw input::placeholder { color: #75827e; font-weight: 400; }
 .hw label > span { display: block; font-size: 0.9375rem; font-weight: 700; margin-bottom: 0.25rem; }
@@ -69,9 +69,6 @@
 .hw-list em { color: var(--h-dim); font-size: 0.875rem; margin-left: 0.375rem; }
 .hw-list .is-right { color: var(--h-ok); }
 .hw-list .is-right em { color: var(--h-ok); font-weight: 800; }
-.hw-setting { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
-.hw-setting small { display: block; font-weight: 400; color: var(--h-dim); }
-.hw .hw-setting select { min-height: 2.75rem; font-size: 1rem; flex: none; }
 
 .hw-env-0 { --e: #c9352c; --f: #fff; } .hw-env-1 { --e: #f39a1e; --f: #111716; } .hw-env-2 { --e: #f7dc4a; --f: #111716; } .hw-env-3 { --e: #7cc46a; --f: #111716; }
 .hw-env-4 { --e: #67c5de; --f: #111716; } .hw-env-5 { --e: #2359b8; --f: #fff; } .hw-env-6 { --e: #7d3f98; --f: #fff; } .hw-env-7 { --e: #3d4644; --f: #fff; }
@@ -132,7 +129,6 @@
 .hw-screen h2 { font-size: 1.5em; }
 .hw-screen .hw-dim, .hw-screen .hw-list em, .hw-screen .hw-past small { font-size: 0.875em; }
 .hw-screen small { font-size: 0.8em; }
-.hw-screen .hw-setting > span { font-size: 1em; }
 .hw-stage { display: grid; gap: 1.5em; align-content: center; min-width: 0; }
 .hw-stage .hw-secret { min-height: 3.5em; }
 .hw-stage .hw-secret b { font-size: 2.25em; }

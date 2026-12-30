@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'crypto'
 import {
-  ATTEMPTS, CLOSE_IN, DEFAULT_FLOOR, ENVELOPES, ENVELOPE_WORDS, FLOORS, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, NAME_MAX, ROUNDS, SECONDS, STOP_AT, WORD_MAX, points,
+  ATTEMPTS, CLOSE_IN, ENVELOPES, ENVELOPE_WORDS, FLOOR, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, NAME_MAX, ROUNDS, SECONDS, STOP_AT, WORD_MAX, points,
   type Attempt, type Hint, type Phase, type PublicState, type State, type Try, type Turn,
 } from './rules'
 import { compare, givesAway, isAnswer, lookUp, strongHint } from './similarity'
@@ -13,7 +13,7 @@ export type Player = {
   picks: (string | null)[]
 }
 export type Room = {
-  host: string; players: Player[]; floor: number
+  host: string; players: Player[]
   phase: Phase; round: number; turn: number; attempt: number; deadline: number | null
   /** Time left in ms while paused; the deadline is null then. */
   paused: number | null
@@ -64,7 +64,7 @@ function cleanName(raw: string) {
 const newPlayer = (name: string): Player => ({ id: randomUUID().slice(0, 8), token: randomUUID(), name: cleanName(name), score: 0, envelope: null, picks: [] })
 
 export const emptyRoom = (): Room => ({
-  host: '', players: [], floor: DEFAULT_FLOOR, phase: 'lobby', round: 0, turn: 0, attempt: 0, deadline: null, paused: null,
+  host: '', players: [], phase: 'lobby', round: 0, turn: 0, attempt: 0, deadline: null, paused: null,
   envelopes: [], order: [], tries: [], hint: null, guesses: {}, attempts: [], history: [], dealt: [],
 })
 
@@ -107,7 +107,7 @@ function startAttempt(room: Room, attempt: number, now: number) {
 
 function finishHint(room: Room, now: number) {
   const best = room.tries.reduce<Try | null>((a, b) => (a && a.percent >= b.percent ? a : b), null)
-  if (best && best.percent >= room.floor) room.hint = { ...best, auto: false }
+  if (best && best.percent >= FLOOR) room.hint = { ...best, auto: false }
   else {
     const word = strongHint(secretOf(room), usedHints(room))
     room.hint = { word: word.replace(/_/g, ' '), percent: compare(word, secretOf(room)).percent, auto: true }
@@ -229,7 +229,7 @@ export function act(room: Room, me: Player, body: Action, now: number) {
 }
 
 /** What the first player may also do from a phone, so that a game works without the big screen. */
-const HOST_ACTIONS = ['floor', 'kick', 'start', 'next', 'again']
+const HOST_ACTIONS = ['kick', 'start', 'next', 'again']
 
 /** The buttons of the big screen. It is not a player and never learns anything secret. */
 export function control(room: Room, body: Action, now: number) {
@@ -240,11 +240,6 @@ export function control(room: Room, body: Action, now: number) {
 function manage(room: Room, action: string, value: unknown, now: number) {
   const during = (phase: Phase) => room.phase === phase || refuse('late')
   switch (action) {
-    case 'floor':
-      during('lobby')
-      if (!FLOORS.includes(Number(value))) refuse('invalid')
-      room.floor = Number(value)
-      return
     case 'kick':
       during('lobby')
       return remove(room, String(value))
@@ -303,7 +298,7 @@ export function publicView(room: Room, now: number): PublicState {
   const ready = (p: Player) =>
     phase === 'envelope' ? p.envelope !== null : phase === 'word' ? !!p.picks[room.round] : phase === 'guess' ? !!room.guesses[p.id] : false
   return {
-    phase, round: room.round, turn: room.turn, attempt: room.attempt, deadline: room.deadline, now, paused: room.paused, floor: room.floor,
+    phase, round: room.round, turn: room.turn, attempt: room.attempt, deadline: room.deadline, now, paused: room.paused,
     players: room.players.map(p => ({ id: p.id, name: p.name, score: p.score, host: p.id === room.host, envelope: p.envelope, ready: ready(p) })),
     order: room.order,
     presenter: presenter?.id ?? null,
