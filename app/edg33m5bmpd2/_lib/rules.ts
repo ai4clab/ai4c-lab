@@ -16,6 +16,8 @@ export const ENVELOPE_WORDS = 5
 export const FLOORS = [0, 50, 60, 70]
 export const DEFAULT_FLOOR = 60
 export const SECONDS = { envelope: 40, word: 40, hint: 120, guess: 30, result: 10, turnEnd: 15 }
+/** Seconds left after the big screen closes a step early: enough for phones to send a word that is still being typed. */
+export const CLOSE_IN = 5
 
 export const points = (round: number, attempt: number) => (attempt + 1) * (round + 1)
 
@@ -33,9 +35,13 @@ export type PlayerView = {
   /** Has done what the current phase asks for. */
   ready: boolean
 }
-export type State = {
-  code: string; phase: Phase; round: number; turn: number; attempt: number
-  deadline: number | null; now: number; floor: number
+/** What everyone may see. The big screen gets exactly this, so nothing secret may ever be added here. */
+export type PublicState = {
+  phase: Phase; round: number; turn: number; attempt: number
+  deadline: number | null; now: number
+  /** Time left in ms while the game is paused. */
+  paused: number | null
+  floor: number
   players: PlayerView[]
   /** Player ids in presenting order. */
   order: string[]
@@ -43,9 +49,13 @@ export type State = {
   /** This turn's finished attempts, then the open hint while guessing. */
   attempts: Attempt[]
   hint: Hint | null
+  /** How many words the presenter has tried for the open hint. */
+  tried: number
   /** The hidden word, once the turn is over. */
   answer: Word | null
   history: Turn[]
+}
+export type State = PublicState & {
   me: {
     id: string; words: Word[]; picks: (string | null)[]; used: string[]
     guess: string | null

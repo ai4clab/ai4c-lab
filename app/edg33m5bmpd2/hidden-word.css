@@ -39,7 +39,11 @@
 .hw-landing h1 { font-family: var(--font-display); font-size: clamp(3.25rem, 17vw, 5rem); line-height: 0.95; letter-spacing: 0; margin-bottom: 1rem; }
 .hw-redacted { display: block; width: fit-content; background: #050b0a; padding: 0.06em 0.14em 0.1em; margin-left: -0.05em; color: #ffb52e; }
 .hw-enter { gap: 0.875rem; }
-.hw .hw-code-input { font-family: var(--font-display); font-size: 1.625rem; font-weight: 700; letter-spacing: 0.25em; }
+.hw-roles { display: grid; gap: 0.75rem; }
+.hw-roles button { min-height: 5.5rem; padding: 1rem 1.125rem; border: 0; border-radius: 10px; background: #fff; text-align: left; }
+.hw-roles .is-player { background: var(--h-main); }
+.hw-roles b { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.hw-roles small { font-size: 0.9375rem; }
 .hw-rules { counter-reset: r; display: grid; gap: 0.625rem; font-size: 0.9375rem; }
 .hw-rules li { counter-increment: r; display: grid; grid-template-columns: 1.5rem 1fr; }
 .hw-rules li::before { content: counter(r); font-weight: 800; }
@@ -57,7 +61,6 @@
 .hw-timer.is-low { background: var(--h-hot); border-radius: 6px; padding: 0.25rem 0.5rem; }
 .hw-offline { background: var(--h-main); text-align: center; font-size: 0.875rem; font-weight: 600; padding: 0.375rem; }
 .hw-body { max-width: 30rem; margin: 0 auto; padding: 1rem 1rem 3rem; display: grid; gap: 0.875rem; }
-.hw-code { font-family: var(--font-display); font-size: 4.5rem; font-weight: 700; line-height: 1; letter-spacing: 0.12em; margin-right: -0.12em; }
 .hw-foot { display: flex; justify-content: space-between; align-items: center; }
 .hw-foot .hw-link { color: #fff; }
 .hw-list > li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 3rem; border-top: 1px solid var(--h-line); }
@@ -116,3 +119,41 @@
 .hw-scores .is-presenter { font-weight: 700; }
 .hw-scores .is-presenter small { color: var(--h-main); }
 .hw-scores .hw-dim { color: #b9cec8; padding-top: 0.5rem; }
+
+/* Big screen. Sizes follow the window, so it reads from across a room. */
+.hw-screen { --u: clamp(1rem, 0.55vw + 0.95vh, 2.25rem); min-height: 100dvh; display: flex; flex-direction: column; font-size: var(--u); }
+.hw-screen-top { display: flex; align-items: center; gap: 1.5em; padding: 0.75em 1.5em; background: var(--h-deep); color: #fff; font-weight: 700; min-height: 4.25em; }
+.hw-screen-top h1 { font-family: var(--font-display); font-size: 1.75em; letter-spacing: 0; line-height: 1; white-space: nowrap; }
+.hw-screen-top .hw-redacted { display: inline-block; }
+.hw-screen-top .hw-timer { margin-left: auto; font-size: 2.25em; white-space: nowrap; }
+.hw-screen-top .hw-timer small { font-size: 0.5em; }
+.hw-screen main { flex: 1; display: grid; gap: 1.5em; padding: 1.5em; align-content: center; width: 100%; max-width: 90em; margin: 0 auto; }
+.hw-screen .hw-card { padding: 1.5em; gap: 1em; }
+.hw-screen h2 { font-size: 1.5em; }
+.hw-screen .hw-dim, .hw-screen .hw-list em, .hw-screen .hw-past small { font-size: 0.875em; }
+.hw-screen small { font-size: 0.8em; }
+.hw-screen .hw-setting > span { font-size: 1em; }
+.hw-stage { display: grid; gap: 1.5em; align-content: center; min-width: 0; }
+.hw-stage .hw-secret { min-height: 3.5em; }
+.hw-stage .hw-secret b { font-size: 2.25em; }
+.hw-stage .hw-hint { font-size: 5em; }
+.hw-stage .hw-meter { height: 1em; }
+.hw-stage .hw-envelope b { font-size: 2em; }
+.hw-stage .hw-envelope small { font-size: 1em; }
+.hw-screen .hw-list > li { min-height: 2.75em; font-size: 1.125em; }
+.hw-screen .hw-scores li { min-height: 3em; font-size: 1.125em; }
+.hw-screen .hw-scores li b { font-size: 1.375em; }
+.hw-screen .hw-winner { font-size: 3em; }
+.hw-screen-lobby, .hw-screen-final { display: grid; gap: 1.5em; }
+.hw-screen-lobby svg { width: min(100%, 17em); margin: 0 auto; }
+.hw-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1.5em; background: var(--h-deep); color: #fff; font-size: 1rem; }
+.hw-controls .hw-btn { width: auto; min-height: 2.75rem; color: var(--h-ink); }
+.hw-controls p { font-weight: 600; }
+.hw-controls .hw-link { color: #fff; }
+.hw-controls-end { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+@media (min-width: 56rem) {
+  .hw-screen main.is-playing { grid-template-columns: minmax(0, 1fr) 20em; align-items: center; }
+  .hw-stage .hw-envelopes { grid-template-columns: repeat(4, 1fr); }
+  .hw-screen-lobby { grid-template-columns: 1fr 1fr; }
+  .hw-screen-final { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
