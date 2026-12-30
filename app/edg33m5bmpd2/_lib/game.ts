@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'crypto'
 import {
-  ATTEMPTS, ENVELOPES, ENVELOPE_WORDS, FLOORS, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, NAME_MAX, ROUNDS, SECONDS, STOP_AT, WORD_MAX, points,
+  ATTEMPTS, DEFAULT_FLOOR, ENVELOPES, ENVELOPE_WORDS, FLOORS, MAX_PLAYERS, MAX_TRIES, MIN_PLAYERS, NAME_MAX, ROUNDS, SECONDS, STOP_AT, WORD_MAX, points,
   type Attempt, type Hint, type Phase, type State, type Try, type Turn,
 } from './rules'
 import { compare, givesAway, isAnswer, lookUp, strongHint } from './similarity'
@@ -64,7 +64,7 @@ const newPlayer = (name: string): Player => ({ id: randomUUID().slice(0, 8), tok
 export function createRoom(code: string, name: string): Room {
   const host = newPlayer(name)
   return {
-    code, host: host.id, players: [host], floor: 0, phase: 'lobby', round: 0, turn: 0, attempt: 0, deadline: null,
+    code, host: host.id, players: [host], floor: DEFAULT_FLOOR, phase: 'lobby', round: 0, turn: 0, attempt: 0, deadline: null,
     envelopes: [], order: [], tries: [], hint: null, guesses: {}, attempts: [], history: [], dealt: [],
   }
 }

@@ -14,6 +14,7 @@ export const ENVELOPES = 8
 export const ENVELOPE_WORDS = 5
 /** Choices for the lowest similarity a hint may have. 0 = no limit, the original rule. */
 export const FLOORS = [0, 50, 60, 70]
+export const DEFAULT_FLOOR = 60
 export const SECONDS = { envelope: 40, word: 40, hint: 120, guess: 30, result: 10, turnEnd: 15 }
 
 export const points = (round: number, attempt: number) => (attempt + 1) * (round + 1)
