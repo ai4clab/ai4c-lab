@@ -1,4 +1,4 @@
-"""Builds app/h1dd3n-w0rd/_lib/vectors.json, the similarity dictionary of the hidden word game.
+"""Builds app/edg33m5bmpd2/_lib/vectors.json, the similarity dictionary of the hidden word game.
 
   pip install numpy wordfreq nltk
   python scripts/hidden-word-data.py numberbatch-en-19.08.txt.gz <nltk_data folder with corpora/wordnet.zip>
@@ -18,7 +18,7 @@ source, nltk_data = sys.argv[1:3]
 nltk.data.path.insert(0, nltk_data)
 from nltk.corpus import wordnet as wn
 
-here = Path(__file__).resolve().parent.parent / 'app/h1dd3n-w0rd/_lib'
+here = Path(__file__).resolve().parent.parent / 'app/edg33m5bmpd2/_lib'
 raw = (here / 'words.ts').read_text('utf8')
 must = re.findall(r'\b([a-z]+):[가-힣]+', raw) + ['sea', 'travel', 'school']
 FAMOUS = '''tesla hyundai kia samsung lg iphone galaxy youtube netflix instagram tiktok naver kakao nintendo pokemon pikachu

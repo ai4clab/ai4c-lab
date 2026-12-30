@@ -1,7 +1,7 @@
 import type { Practice } from './practice'
 import type { Word } from './words'
 
-export const BASE_PATH = '/h1dd3n-w0rd'
+export const BASE_PATH = '/edg33m5bmpd2'
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 6
 export const NAME_MAX = 12
