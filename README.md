@@ -1,6 +1,6 @@
 # AI4C Lab Website
 
-AI for Construction Laboratory 홈페이지 — Next.js 14 + Notion API
+AI for Construction Laboratory 홈페이지 — Next.js 16 + Notion API
 
 ## 🚀 빠른 시작
 
